@@ -4613,7 +4613,20 @@ var fe = $('#fmEmoji'); fe.classList.remove('has-photo'); fe.textContent = (fmEm
   }
   check();
   setInterval(check, 15000);
-  document.addEventListener('visibilitychange', function () { if (!document.hidden) check(); });
+  // کاتێ ئەپەکە دەکەیتەوە، لە سەرەتاوە بار دەبێتەوە (چوونەژوورەوە و داتا دەمێننەوە)
+  var hiddenAt = 0, picking = false;
+  // هەڵبژاردنی وێنە/کامێرا ئەپەکە دەشارێتەوە، لەو کاتەدا بار ناکرێتەوە
+  document.addEventListener('click', function (e) { if (e.target && e.target.type === 'file') picking = true; }, true);
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden) { hiddenAt = Date.now(); return; }
+    var away = hiddenAt ? Date.now() - hiddenAt : 0;
+    hiddenAt = 0;
+    if (picking) { picking = false; return; }
+    if (away < 3000 || going) { check(); return; }
+    fetch(base + '?t=' + Date.now(), { method: 'HEAD', cache: 'no-store' }).then(function (r) {
+      if (r.ok) { going = true; location.replace(base + '?r=' + Date.now()); }
+    }).catch(function () {});
+  });
 })();
 </script>
 </body>
