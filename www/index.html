@@ -1307,13 +1307,11 @@ html[data-maintenance="on"] #maintScreen{
     return pullAll(false).then(migrateLocal).then(function() { showOv(null); enterApp(CUR); });
   }
   function boot() {
-    var ss = safeGet(SESS_KEY);
-    if (!ss) { showLogin(); return; }
-    TOKEN = ss; showOv('load');
-    rpc('ks_session', { p_token: ss }).then(function(j) {
-      if (j && j.ok) return startSession(j.user);
-      clearSession(); showOv(null); showLogin();
-    }).catch(function(e) { if (e && e.http) { clearSession(); showOv(null); showLogin(); } });
+    // هەموو جارێک داوای چوونەژوورەوە دەکرێت: دانیشتنی پێشوو دەسڕێتەوە
+    var old = safeGet(SESS_KEY);
+    safeDel(SESS_KEY);
+    if (old) rpc('ks_logout', { p_token: old }).catch(function() {});
+    showLogin();
   }
   function refreshLive() {
     if (!CUR || !TOKEN || offline || inflight || dirty || saving) return;
