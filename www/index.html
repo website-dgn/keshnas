@@ -894,21 +894,34 @@ body::after{content:"";position:fixed;inset:0;z-index:1000;pointer-events:none;o
 #maintScreen{display:none}
 html[data-maintenance="on"] body>*:not(#maintScreen):not(script){display:none!important}
 html[data-maintenance="on"] #maintScreen{
-  position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;padding:24px 16px;text-align:center;color:#eef5f1;
-  background:
-    radial-gradient(700px 500px at 85% 10%,rgba(255,111,60,.28),transparent 60%),
-    radial-gradient(800px 600px at 10% 90%,rgba(43,192,143,.30),transparent 60%),
-    linear-gradient(160deg,#0f2219 0%,#0b1914 100%);
+  position:fixed;inset:0;z-index:2147483647;display:flex;overflow:auto;padding:calc(24px + env(safe-area-inset-top)) 20px calc(24px + env(safe-area-inset-bottom));text-align:center;color:#eef5f1;
+  background:linear-gradient(165deg,#10271d 0%,#08140f 100%);
 }
-.maint-card{width:100%;max-width:420px;padding:40px 24px;border-radius:24px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);box-shadow:0 30px 70px -20px rgba(0,0,0,.6);animation:popIn .5s ease both}
-.maint-ico{font-size:64px;line-height:1;display:inline-block;animation:floaty 4s ease-in-out infinite}
-.maint-card h1{font-size:30px;margin:18px 0 4px}
-.maint-card .maint-sub{font-size:16px;color:#a9c4b7}
-.maint-card .maint-wait{margin-top:28px;font-size:17px;font-weight:700}
+.maint-glow{position:fixed;border-radius:50%;filter:blur(70px);pointer-events:none;animation:maintDrift 9s ease-in-out infinite alternate}
+.maint-glow.a{width:300px;height:300px;top:-60px;right:-80px;background:rgba(255,111,60,.38)}
+.maint-glow.b{width:340px;height:340px;bottom:-90px;left:-110px;background:rgba(43,192,143,.36);animation-delay:-4s}
+.maint-card{position:relative;width:100%;max-width:400px;margin:auto;padding:36px 24px 30px;border-radius:32px;background:linear-gradient(180deg,rgba(255,255,255,.10),rgba(255,255,255,.035));border:1px solid rgba(255,255,255,.13);box-shadow:0 40px 90px -30px rgba(0,0,0,.75),inset 0 1px 0 rgba(255,255,255,.12);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);animation:popIn .6s cubic-bezier(.2,.8,.2,1) both}
+.maint-art{position:relative;width:176px;height:176px;margin:0 auto 22px}
+.maint-art:before{content:"";position:absolute;inset:0;border-radius:50%;border:2px dashed rgba(78,224,176,.35);animation:maintSpin 26s linear infinite}
+.maint-art:after{content:"";position:absolute;inset:18px;border-radius:50%;background:radial-gradient(circle,rgba(78,224,176,.22),transparent 70%);animation:maintPulse 2.6s ease-in-out infinite}
+.maint-art svg{position:absolute;inset:0;width:100%;height:100%;z-index:1;filter:drop-shadow(0 10px 14px rgba(0,0,0,.35))}
+.maint-g1,.maint-g2{transform-box:fill-box;transform-origin:center;animation:maintSpin 7s linear infinite}
+.maint-g2{animation-duration:4.6s;animation-direction:reverse}
+.maint-badge{display:inline-block;padding:5px 16px;border-radius:99px;font-size:13px;font-weight:700;color:#ffc247;background:rgba(255,178,36,.12);border:1px solid rgba(255,178,36,.3)}
+.maint-card h1{font-size:40px;line-height:1.5;margin:10px 0 0;font-weight:800;background:linear-gradient(90deg,#ffb224,#ff8a5c,#4ee0b0,#ffb224);background-size:300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shine 8s linear infinite}
+.maint-card .maint-sub{font-size:15px;color:#a9c4b7}
+.maint-bar{position:relative;height:8px;margin:28px 6px 20px;border-radius:99px;background:rgba(255,255,255,.08);overflow:hidden;direction:ltr}
+.maint-bar i{position:absolute;top:0;bottom:0;left:0;width:42%;border-radius:99px;background:linear-gradient(90deg,#16906c,#4ee0b0,#ffc247);animation:maintLoad 2.2s ease-in-out infinite}
+.maint-wait{font-size:17px;font-weight:700}
 .maint-dots{display:inline-flex;gap:5px;margin-inline-start:8px}
 .maint-dots i{width:8px;height:8px;border-radius:50%;background:#4ee0b0;animation:maintDot 1.4s ease-in-out infinite}
 .maint-dots i:nth-child(2){animation-delay:.2s}
 .maint-dots i:nth-child(3){animation-delay:.4s}
+.maint-brand{margin-top:26px;padding-top:16px;border-top:1px solid rgba(255,255,255,.09);font-size:13px;color:#8da096}
+@keyframes maintSpin{to{transform:rotate(360deg)}}
+@keyframes maintPulse{0%,100%{transform:scale(.9);opacity:.6}50%{transform:scale(1.1);opacity:1}}
+@keyframes maintDrift{to{transform:translate(30px,40px) scale(1.15)}}
+@keyframes maintLoad{0%{transform:translateX(-100%)}100%{transform:translateX(240%)}}
 @keyframes maintDot{0%,60%,100%{transform:translateY(0);opacity:.35}30%{transform:translateY(-8px);opacity:1}}
 @keyframes maintFade{0%,60%,100%{opacity:.3}30%{opacity:1}}
 @media (prefers-reduced-motion:reduce){.maint-dots i{animation-name:maintFade;animation-duration:1.4s!important}}
@@ -918,14 +931,17 @@ html[data-maintenance="on"] #maintScreen{
 
 <!-- ==================== پەڕەی چاکسازی ==================== -->
 <div id="maintScreen" role="status">
+  <span class="maint-glow a"></span><span class="maint-glow b"></span>
   <div class="maint-card">
-    <div class="maint-ico" aria-hidden="true">🛠️</div>
+    <div class="maint-art" aria-hidden="true"><svg viewBox="0 0 176 176"><defs><linearGradient id="mgA" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4ee0b0"/><stop offset="1" stop-color="#16906c"/></linearGradient><linearGradient id="mgB" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffc247"/><stop offset="1" stop-color="#ff6f3c"/></linearGradient></defs><g class="maint-g1"><polygon points="109.9,80.0 119.7,85.2 118.3,92.6 107.2,93.6 103.0,101.1 107.9,111.1 102.4,116.2 92.8,110.5 85.1,114.1 83.2,125.1 75.7,126.0 71.3,115.8 62.9,114.1 54.9,121.9 48.4,118.2 50.8,107.4 45.0,101.1 34.0,102.7 30.8,95.9 39.1,88.5 38.1,80.0 28.3,74.8 29.7,67.4 40.8,66.4 45.0,58.9 40.1,48.9 45.6,43.8 55.2,49.5 62.9,45.9 64.8,34.9 72.3,34.0 76.7,44.2 85.1,45.9 93.1,38.1 99.6,41.8 97.2,52.6 103.0,58.9 114.0,57.3 117.2,64.1 108.9,71.5" fill="url(#mgA)" stroke="url(#mgA)" stroke-width="3" stroke-linejoin="round"/><circle cx="74" cy="80" r="15.6" fill="#10271d"/></g><g class="maint-g2"><polygon points="144.6,121.0 150.7,125.1 149.3,130.8 142.0,131.6 138.0,137.0 139.4,144.2 134.3,147.2 128.7,142.6 122.0,143.6 117.9,149.7 112.2,148.3 111.4,141.0 106.0,137.0 98.8,138.4 95.8,133.3 100.4,127.7 99.4,121.0 93.3,116.9 94.7,111.2 102.0,110.4 106.0,105.0 104.6,97.8 109.7,94.8 115.3,99.4 122.0,98.4 126.1,92.3 131.8,93.7 132.6,101.0 138.0,105.0 145.2,103.6 148.2,108.7 143.6,114.3" fill="url(#mgB)" stroke="url(#mgB)" stroke-width="3" stroke-linejoin="round"/><circle cx="122" cy="121" r="9.9" fill="#10271d"/></g></svg></div>
+    <span class="maint-badge">🛠️ لە نوێکردندایە</span>
     <h1>چاکسازی</h1>
-    <p class="maint-sub">پەڕەی چاکسازی</p>
+    <p class="maint-sub">سیستەمەکە لە ئێستادا نوێ دەکرێتەوە</p>
+    <div class="maint-bar" aria-hidden="true"><i></i></div>
     <p class="maint-wait">چاوەڕوانی نوێ کردنەوە بن<span class="maint-dots" aria-hidden="true"><i></i><i></i><i></i></span></p>
+    <p class="maint-brand">🥗 کێشناس</p>
   </div>
 </div>
-
 
 <!-- ==================== شاشەی چوونەژوورەوە ==================== -->
 <div id="loginScreen">
