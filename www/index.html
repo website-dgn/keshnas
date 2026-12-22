@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ckb" dir="rtl" data-maintenance="on">
+<html lang="ckb" dir="rtl">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
@@ -889,43 +889,8 @@ body::after{content:"";position:fixed;inset:0;z-index:1000;pointer-events:none;o
 .mail-welcome p{font-size:13.5px;line-height:1.8}
 .mail-welcome ul{margin:6px 0 0;padding-inline-start:20px;font-size:13px;line-height:1.9;opacity:.95}
 </style>
-<style>
-/* ===== پەڕەی چاکسازی ===== */
-#maintScreen{display:none}
-html[data-maintenance="on"] body>*:not(#maintScreen):not(script){display:none!important}
-html[data-maintenance="on"] #maintScreen{
-  position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;padding:24px 16px;text-align:center;color:#eef5f1;
-  background:
-    radial-gradient(700px 500px at 85% 10%,rgba(255,111,60,.28),transparent 60%),
-    radial-gradient(800px 600px at 10% 90%,rgba(43,192,143,.30),transparent 60%),
-    linear-gradient(160deg,#0f2219 0%,#0b1914 100%);
-}
-.maint-card{width:100%;max-width:420px;padding:40px 24px;border-radius:24px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);box-shadow:0 30px 70px -20px rgba(0,0,0,.6);animation:popIn .5s ease both}
-.maint-ico{font-size:64px;line-height:1;display:inline-block;animation:floaty 4s ease-in-out infinite}
-.maint-card h1{font-size:30px;margin:18px 0 4px}
-.maint-card .maint-sub{font-size:16px;color:#a9c4b7}
-.maint-card .maint-wait{margin-top:28px;font-size:17px;font-weight:700}
-.maint-dots{display:inline-flex;gap:5px;margin-inline-start:8px}
-.maint-dots i{width:8px;height:8px;border-radius:50%;background:#4ee0b0;animation:maintDot 1.4s ease-in-out infinite}
-.maint-dots i:nth-child(2){animation-delay:.2s}
-.maint-dots i:nth-child(3){animation-delay:.4s}
-@keyframes maintDot{0%,60%,100%{transform:translateY(0);opacity:.35}30%{transform:translateY(-8px);opacity:1}}
-@keyframes maintFade{0%,60%,100%{opacity:.3}30%{opacity:1}}
-@media (prefers-reduced-motion:reduce){.maint-dots i{animation-name:maintFade;animation-duration:1.4s!important}}
-</style>
 </head>
 <body>
-
-<!-- ==================== پەڕەی چاکسازی ==================== -->
-<div id="maintScreen" role="status">
-  <div class="maint-card">
-    <div class="maint-ico" aria-hidden="true">🛠️</div>
-    <h1>چاکسازی</h1>
-    <p class="maint-sub">پەڕەی چاکسازی</p>
-    <p class="maint-wait"> Soon چاوەڕوانی نوێ کردنەوە بن<span class="maint-dots" aria-hidden="true"><i></i><i></i><i></i></span></p>
-  </div>
-</div>
-
 
 <!-- ==================== شاشەی چوونەژوورەوە ==================== -->
 <div id="loginScreen">
@@ -4203,8 +4168,6 @@ var fe = $('#fmEmoji'); fe.classList.remove('has-photo'); fe.textContent = (fmEm
 
   /* ===== دەستپێکردن ===== */
   document.addEventListener('DOMContentLoaded', function() {
-    // لە کاتی چاکسازیدا سیستەمەکە دەوەستێت
-    if (document.documentElement.getAttribute('data-maintenance') === 'on') return;
     USERS = loadUsers();
     $('#loginForm').addEventListener('submit', handleLoginSubmit);
 
