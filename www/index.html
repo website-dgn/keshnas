@@ -10,7 +10,7 @@ if (/^https?:$/.test(location.protocol) && !location.search && navigator.onLine 
   location.replace(location.pathname + '?r=' + Date.now());
 }
 </script>
-<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=0.92, minimum-scale=0.92, maximum-scale=0.92, user-scalable=no, viewport-fit=cover">
 <title>کێشناس — پلاتفۆرمی تەندروستی و دابەزاندنی کێش</title>
 <meta name="theme-color" content="#0f2219">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -934,6 +934,15 @@ html[data-maintenance="on"] #maintScreen{
 @keyframes maintFade{0%,60%,100%{opacity:.3}30%{opacity:1}}
 @media (prefers-reduced-motion:reduce){.maint-dots i{animation-name:maintFade;animation-duration:1.4s!important}}
 </style>
+<style>
+/* ===== شاشەی جێگیر: بێ زووم و جوڵەی لاکان ===== */
+html,body{overflow-x:hidden;touch-action:manipulation;overscroll-behavior:none;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+input,select,textarea{font-size:16px!important}
+body *{touch-action:manipulation}
+</style>
+<script>
+['gesturestart','gesturechange'].forEach(function (n) { document.addEventListener(n, function (e) { e.preventDefault(); }, { passive: false }); });
+</script>
 </head>
 <body>
 
