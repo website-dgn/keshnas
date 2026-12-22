@@ -2,5 +2,8 @@
   "appId": "com.keshnas.app",
   "appName": "کێشناس",
   "webDir": "www",
-  "backgroundColor": "#0f2219"
+  "backgroundColor": "#0f2219",
+  "server": {
+    "url": "https://website-dgn.github.io/keshnas/www/"
+  }
 }
