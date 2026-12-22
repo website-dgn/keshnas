@@ -1,8 +1,7 @@
 <!DOCTYPE html>
-<html lang="ckb" dir="rtl" data-maintenance="off">
+<html lang="ckb" dir="rtl" data-maintenance="on">
 <head>
 <meta charset="utf-8">
-<script>try{if(localStorage.getItem('ks_maint')==='on')document.documentElement.setAttribute('data-maintenance','on')}catch(e){}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>کێشناس — پلاتفۆرمی تەندروستی و دابەزاندنی کێش</title>
 <meta name="theme-color" content="#0f2219">
@@ -4593,32 +4592,27 @@ var fe = $('#fmEmoji'); fe.classList.remove('has-photo'); fe.textContent = (fmEm
 })();
 </script>
 <script>
-/* ===== چاودێری چاکسازی: ڕاستەوخۆ لە Supabase دەخوێنرێتەوە ===== */
+/* ===== نوێکردنەوەی خۆکار: ئەگەر index.html لە GitHub گۆڕا، ئەپەکە خۆی بار دەبێتەوە =====
+   بۆ چاکسازی: لە دێڕی دووەمی ئەم فایلە data-maintenance="on" (ڕاگرتن) یان "off" (کردنەوە) */
 (function () {
-  var URL_ = 'https://kmpikcpbalozldtlsbgy.supabase.co/rest/v1/app_status?id=eq.1&select=maintenance';
-  var KEY = 'sb_publishable_qut3MeLVJaL2jRMqSUVhwg_7d2fhzYy';
-  var root = document.documentElement;
-  var startedOn = root.getAttribute('data-maintenance') === 'on';
-  var timer = null;
-  function store(v) {
-    try { localStorage.setItem('ks_maint', v); return localStorage.getItem('ks_maint') === v; } catch (e) { return false; }
-  }
-  function apply(on) {
-    var v = on ? 'on' : 'off', saved = store(v);
-    root.setAttribute('data-maintenance', v);
-    if (on === startedOn) { clearTimeout(timer); timer = null; return; }
-    if (!saved || timer) return;
-    // کاتی ڕاگرتن ٥ چرکە چاوەڕێ دەکات تا پاشەکەوتکردن تەواو بێت
-    timer = setTimeout(function () { location.reload(); }, on ? 5000 : 0);
-  }
+  if (!/^https?:$/.test(location.protocol)) return;
+  var base = location.href.split(/[?#]/)[0];
+  var mine = Date.parse(document.lastModified) || Date.now();
+  var first = true, going = false;
   function check() {
-    fetch(URL_, { headers: { apikey: KEY }, cache: 'no-store' })
-      .then(function (r) { return r.ok ? r.json() : null; })
-      .then(function (j) { if (j && j[0]) apply(j[0].maintenance === true); })
-      .catch(function () {});
+    if (going) return;
+    fetch(base + '?t=' + Date.now(), { method: 'HEAD', cache: 'no-store' }).then(function (r) {
+      var t = r.ok ? Date.parse(r.headers.get('last-modified')) : NaN;
+      if (!t) return;
+      if (first) { first = false; mine = Math.min(mine, t); }
+      if (t - mine < 1000 || location.search === '?v=' + t) return;
+      going = true;
+      // ٣ چرکە چاوەڕێ دەکات تا پاشەکەوتکردن تەواو بێت
+      setTimeout(function () { location.replace(base + '?v=' + t); }, 3000);
+    }).catch(function () {});
   }
   check();
-  setInterval(check, 5000);
+  setInterval(check, 15000);
   document.addEventListener('visibilitychange', function () { if (!document.hidden) check(); });
 })();
 </script>
