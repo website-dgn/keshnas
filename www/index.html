@@ -1023,9 +1023,9 @@ html[data-maintenance="on"] #maintScreen{
 </style>
 <style>
 /* ===== شاشەی جێگیر: بێ زووم و جوڵەی لاکان ===== */
-html,body{overflow-x:hidden;touch-action:manipulation;overscroll-behavior:none;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+html,body{overflow-x:hidden;overflow-x:clip;max-width:100%;touch-action:pan-x pan-y;overscroll-behavior:none;-webkit-text-size-adjust:100%;text-size-adjust:100%}
 input,select,textarea{font-size:16px!important}
-body *{touch-action:manipulation}
+body *{touch-action:pan-x pan-y}
 </style>
 <style>
 /* ===== پڕۆ — کارتی ئەندامێتی ===== */
@@ -1122,7 +1122,25 @@ body *{touch-action:manipulation}
 #addUserModalBg .um-head h3{padding:0 34px 0 0}
 </style>
 <script>
-['gesturestart','gesturechange'].forEach(function (n) { document.addEventListener(n, function (e) { e.preventDefault(); }, { passive: false }); });
+document.addEventListener('touchmove', function (e) { if (e.touches.length > 1) e.preventDefault(); }, { passive: false });
+['gesturestart','gesturechange','gestureend','dblclick'].forEach(function (n) { document.addEventListener(n, function (e) { e.preventDefault(); }, { passive: false }); });
+</script>
+<style id="fixed-bars">
+/* ===== شریتی سەرەوە و خوارەوە جێگیر ===== */
+@media(max-width:959.98px){
+header.m-topbar{position:fixed!important;top:0;left:0;right:0;z-index:35}
+main.content{padding-top:calc(var(--topbar-h, calc(env(safe-area-inset-top,0px) + 65px)) + 18px)!important;padding-bottom:calc(112px + env(safe-area-inset-bottom,0px))!important}
+nav.nav-mobile{position:fixed!important;bottom:calc(12px + env(safe-area-inset-bottom,0px))!important;transform:none!important}
+}
+</style>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  var bar = document.querySelector('.m-topbar');
+  if (!bar || !window.ResizeObserver) return;
+  new ResizeObserver(function () {
+    if (bar.offsetHeight) document.documentElement.style.setProperty('--topbar-h', bar.offsetHeight + 'px');
+  }).observe(bar);
+});
 </script>
 <style id="calm-theme">
 /* ===== دیزاینی هێمن و مۆدێرن ===== */
