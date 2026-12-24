@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ckb" dir="rtl" data-maintenance="on">
+<html lang="ckb" dir="rtl" data-maintenance="off">
 <head>
 <meta charset="utf-8">
 <script>
@@ -898,6 +898,15 @@ body::after{content:"";position:fixed;inset:0;z-index:1000;pointer-events:none;o
 .mail-welcome ul{margin:6px 0 0;padding-inline-start:20px;font-size:13px;line-height:1.9;opacity:.95}
 
 /* ===== پڕۆ (کڕین) ===== */
+.pro-pay{display:flex;flex-direction:column;gap:8px;text-align:center}
+.pro-pay>*{flex:none}
+.pro-pay small{color:var(--mute)}
+.pro-pay button:not(.btn){display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;min-height:50px;padding:12px 16px;border-radius:14px;border:1.5px solid var(--line);background:var(--card-s);color:inherit;font:inherit;font-weight:800;cursor:pointer}
+.pro-pay button:active{transform:scale(.98)}
+.pay-app{display:flex;align-items:center;gap:10px}
+.pay-logo{position:relative;flex:none;width:36px;height:36px;border-radius:10px;overflow:hidden;display:grid;place-items:center;background:var(--soft);font-style:normal;font-size:15px}
+.pay-logo img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#fff}
+.pro-pay em{font-style:normal;font-size:12px;color:#fff;background:#128c4b;border-radius:99px;padding:4px 12px}
 .pro-btn{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:6px;height:42px;padding:0 15px;border-radius:14px;font-weight:800;font-size:13.5px;color:#3d2200;background:linear-gradient(135deg,#ffd76a,#ffb224 55%,#ff8a3c);box-shadow:0 8px 18px -8px rgba(255,150,30,.8),inset 0 1px 0 rgba(255,255,255,.55);transition:.2s}
 .pro-btn:hover{filter:brightness(1.06)}.pro-btn:active{transform:scale(.96)}
 .pro-btn.on{outline:3px solid rgba(255,178,36,.45);outline-offset:2px}
@@ -4272,18 +4281,57 @@ html .cal-days .cal-d small{font-size:clamp(8px,2.3vw,11.5px);letter-spacing:0;w
   /* نرخ و ڕێگای پارەدان لێرە بنووسە */
   var PRO_PLANS = [
     { id:'1m',  name:'١ مانگ',  days:30,  price:'٣,٠٠٠ دینار', tag:'' },
-    { id:'3m',  name:'٣ مانگ',  days:90,  price:'٥,٠٠٠ دینار', tag:'⭐ باوترین' },
-    { id:'1y',  name:'١ ساڵ',   days:365, price:'١٠,٠٠٠ دینار', tag:'💎 باشترین' }
+    { id:'3m',  name:'٣ مانگ',  days:90,  price:'٥,٠٠٠ دینار', tag:'' },
+    { id:'1y',  name:'١ ساڵ',   days:365, price:'١٠,٠٠٠ دینار', tag:'' }
   ];
-  var PRO_FIB_NUMBER = '0750 000 0000'; // نموونەیە! ژمارەی FIB ـی خۆت لێرە بنووسە
-  var PRO_FIB_LINK = '';   // ئارەزوومەندانە: لینکی پارەدان (Payment Link) کە لە ئەپی FIB دروستی دەکەیت
-  function openFib() {
-    var ua = navigator.userAgent, url = PRO_FIB_LINK;
-    if (!url) url = /android/i.test(ua) ? 'intent://#Intent;package=com.firstiraqibank.personal;end' : 'https://apps.apple.com/iq/app/first-iraqi-bank/id1545549339';
-    location.href = url;
-  }
+  var PRO_PAY_METHODS = ['FIB', 'FastPay', 'QiCard', 'NassWallet', 'ZainCash'];
+  /* لۆگۆی ئەپەکانی پارەدان (QiCard = ئەپی SuperQi) */
+  var PRO_PAY_LOGOS = {
+    FIB:        'https://media.appgoblin.info/app-icons/com.firstiraqibank.personal/cbcc3c33309cc667_128.png',
+    FastPay:    'https://media.appgoblin.info/app-icons/com.sslwireless.fastpay/936c6d9938336c6c_128.png',
+    QiCard:     'https://grand-screen.com/wp-content/uploads/iq.qicard.qipay_.prod_icon.png',
+    NassWallet: 'https://media.appgoblin.info/app-icons/com.nasswallet.customer/c6f339c964649333_128.png',
+    ZainCash:   'https://media.appgoblin.info/app-icons/mobi.foo.zaincash/91c36a3c95c37a3a_128.png'
+  };
   var proSel = '3m';
-  var PRO_WHATSAPP = ''; // ژمارەی واتساپەکەت بە کۆدی وڵات: '9647xxxxxxxxx'
+  var PRO_WHATSAPP = '9647517986412'; // ژمارەی واتساپ بە کۆدی وڵات و بەبێ +
+  function openWhatsApp(method, planId, who) {
+    var p = planById(planId);
+    var msg = 'سڵاو 👋\nدەمەوێت پلانی پڕۆی کێشناس بکڕم.\n\n' +
+      '👤 ناو: ' + who + '\n👑 پلان: ' + p.name + '\n💰 نرخ: ' + p.price + '\n💳 ڕێگەی پارەدان: ' + method +
+      '\n\nتکایە زانیاری پارەناردنم بۆ بنێرن.';
+    var a = document.createElement('a');
+    a.href = 'https://wa.me/' + PRO_WHATSAPP.replace(/\D/g, '') + '?text=' + encodeURIComponent(msg);
+    a.target = '_blank'; a.rel = 'noopener';
+    document.body.appendChild(a); a.click(); a.remove();
+  }
+  function payButtonsHtml() {
+    return '<button type="button" class="btn primary big" data-pro-buy>🛒 کڕین</button>';
+  }
+  function closePaySheet() { var el = $('#paySheet'); if (el) el.remove(); }
+  /* پەردەی ڕێگەکانی پارەدان */
+  function openPaySheet() {
+    var o = myOrder;
+    if (!o || (o.status !== 'WAIT' && o.status !== 'PAY')) { orderCreate(openPaySheet); return; }
+    closePaySheet();
+    var p = planById(o.plan), el = document.createElement('div');
+    el.id = 'paySheet'; el.className = 'modal-bg open';
+    el.innerHTML = '<div class="modal pro-pay" role="dialog" aria-modal="true" aria-label="ناردنی پارە">' +
+      '<b>💳 ناردنی پارە لەم ڕێگایانەوە دەکرێت</b><small>' + p.name + ' · ' + p.price + '</small>' +
+      PRO_PAY_METHODS.map(function(m) { return '<button type="button" data-pro-pay="' + m + '"><span class="pay-app" dir="ltr"><i class="pay-logo">' + m.charAt(0) + '<img src="' + PRO_PAY_LOGOS[m] + '" alt="" referrerpolicy="no-referrer" onerror="this.remove()"></i>' + m + '</span><em>واتساپ ‹</em></button>'; }).join('') +
+      '<button type="button" class="btn ghost big" data-pay-close>داخستن</button></div>';
+    el.addEventListener('click', function(e) {
+      e.stopPropagation();
+      var b = e.target.closest('[data-pro-pay]');
+      if (b) { closePaySheet(); payClick(b.getAttribute('data-pro-pay')); return; }
+      if (e.target === el || e.target.closest('[data-pay-close]')) closePaySheet();
+    });
+    document.body.appendChild(el);
+  }
+  function payClick(method) {
+    var o = myOrder;
+    if (o) openWhatsApp(method, o.plan, ordWho(o));
+  }
   function proPlanOf(m) { return /#PRO:\w+#/.test(String((m && m.text) || '')); }
   function isPro() { return !!CUR && (CUR.role === 'admin' || CUR.role === 'user'); }
   function requirePro() {
@@ -4343,7 +4391,6 @@ html .cal-days .cal-d small{font-size:clamp(8px,2.3vw,11.5px);letter-spacing:0;w
     } while (!/[a-z]/.test(c) || !/[2-9]/.test(c));
     return c;
   }
-  function orderCode(o) { return '<p class="msg-meta">کۆدی داواکارییەکەت: <b dir="ltr">' + esc(String(o.name).split(' ')[0]) + '</b></p>'; }
   /* ناوی داواکاری: «کۆد وشەینهێنی ناوی کڕیار» */
   function ordWho(o) { var x = String(o.name).split(' '); return x.slice(2).join(' ') || x[0]; }
   /* ناوی بەکارهێنەر: pro_ناو + ژمارە (ناوی کوردی/عەرەبی دەکرێت بە ئینگلیزی) */
@@ -4374,8 +4421,7 @@ html .cal-days .cal-d small{font-size:clamp(8px,2.3vw,11.5px);letter-spacing:0;w
     return h + orderList.map(function(o) {
       var p = planById(o.plan), id = esc(o.id);
       return '<div class="pro-req"><div><b>' + esc(ordWho(o)) + '</b><div class="msg-meta">کۆد: <span dir="ltr">' + esc(String(o.name).split(' ')[0]) + '</span></div><div class="msg-meta">' + p.name + ' · ' + p.price + ' · ' + (o.status === 'WAIT' ? 'نوێ' : '💳 چاوەڕوانی پارە') + '</div></div><div class="row">' +
-        (o.status === 'WAIT' ? '<button type="button" class="btn sm primary" data-ord="PAY" data-oid="' + id + '">وەرگرتنی داواکاری</button>'
-          : '<button type="button" class="btn sm primary" data-ord="OK" data-oid="' + id + '">💰 پارەم وەرگرت</button>') +
+        '<button type="button" class="btn sm primary" data-ord="OK" data-oid="' + id + '">💰 پارەم وەرگرت</button>' +
         '<button type="button" class="btn sm danger" data-ord="NO" data-oid="' + id + '">ڕەتکردنەوە</button></div></div>';
     }).join('') + '</div>';
   }
@@ -4385,11 +4431,9 @@ html .cal-days .cal-d small{font-size:clamp(8px,2.3vw,11.5px);letter-spacing:0;w
     if (safeGet(ORDER_KEY) && !o) return '<div class="card" style="text-align:center">⏳ چاوەڕێ بکە...' + login + '</div>';
     if (o && (o.status === 'WAIT' || o.status === 'PAY')) {
       var p = planById(o.plan);
-      if (o.status === 'WAIT') return '<div class="card" style="text-align:center"><div style="font-size:40px">📨</div><b>داواکارییەکەت نێردرا</b><p class="msg-meta">' + p.name + ' · ' + p.price + '<br>کە بەڕێوەبەر وەریگرت، لێرە دوگمەی پارەناردن دەردەکەوێت.</p>' + orderCode(o) + cancel + '</div>';
-      return '<div class="card" style="text-align:center"><b>داواکارییەکەت وەرگیرا ✅</b>' + orderCode(o) + '<div class="pro-plan sel" style="margin:12px 0"><small>' + p.name + '</small><div class="price">' + p.price + '</div>' +
-        '<small>ژمارەی FIB' + (/000 0000$/.test(PRO_FIB_NUMBER) ? ' (نموونە — پارە مەنێرە)' : '') + '</small><b class="num" dir="ltr">' + esc(PRO_FIB_NUMBER) + '</b><button type="button" class="btn sm ghost" data-pro-copy>کۆپیکردنی ژمارە</button></div>' +
-        '<button type="button" class="btn primary big" data-pro-fib>💳 ناردنی پارە بە FIB</button>' +
-        '<p class="msg-meta">کۆدەکە لە تێبینی پارەناردنەکە بنووسە. دوای ناردن چاوەڕێ بکە. کە بەڕێوەبەر پارەکەی وەرگرت، پڕۆکەت خۆکارانە دەکرێتەوە.</p>' + cancel + '</div>';
+      var title = o.status === 'WAIT' ? '<div style="font-size:40px">📨</div><b>داواکارییەکەت نێردرا</b>' : '<b>داواکارییەکەت وەرگیرا ✅</b>';
+      return '<div class="card" style="text-align:center">' + title + '<p class="msg-meta">' + p.name + ' · ' + p.price + '</p>' + payButtonsHtml() +
+        '<p class="msg-meta">دوای ناردنی پارە چاوەڕێ بکە. کە بەڕێوەبەر پارەکەی وەرگرت، پڕۆکەت خۆکارانە دەکرێتەوە.</p>' + cancel + '</div>';
     }
     var feats = function(id) {
       var cam = '<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8a2 2 0 0 1 2-2h1.5L9 4h6l1.5 2H18a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><circle cx="12" cy="12.5" r="3.5"/><circle cx="17" cy="9.3" r=".6" fill="#fff"/></svg>';
@@ -4404,7 +4448,7 @@ html .cal-days .cal-d small{font-size:clamp(8px,2.3vw,11.5px);letter-spacing:0;w
     }).join('');
     return (o && o.status === 'NO' ? '<div class="wr show bad">داواکاری پێشووت ڕەتکرایەوە.</div>' : '') + '<div class="pro-plans">' + plans + '</div><div class="card">' +
       '<label class="fld"><span>ناوت</span><input id="buyerName" maxlength="24" placeholder="ناوی خۆت بنووسە" value="' + esc(buyerName) + '"></label>' +
-      '<button type="button" class="btn primary big" data-ord-new>👑 ناردنی داواکاری</button>' + login + '</div>';
+      payButtonsHtml() + login + '</div>';
   }
   function orderRedraw() {
     updateProBadge();
@@ -4439,16 +4483,16 @@ html .cal-days .cal-d small{font-size:clamp(8px,2.3vw,11.5px);letter-spacing:0;w
       }).catch(function() {});
     }
   }
-  function orderCreate() {
+  function orderCreate(done) {
     var full = (($('#buyerName') || {}).value || '').replace(/\s+/g, ' ').trim().slice(0, 24);
-    if (full.length < 2) { toast('تکایە ناوت بنووسە', 'warn'); return; }
+    if (full.length < 2) { toast('تکایە ناوت بنووسە', 'warn'); var inp = $('#buyerName'); if (inp) inp.focus(); return; }
     var name = proUserName(full), pass = 'pro' + mixCode(3) + '@#$%&*!'.charAt(crypto.getRandomValues(new Uint32Array(1))[0] % 7) + mixCode(3);
     if (orderBusy) return; orderBusy = true;
-    var id = randHex(16);
-    rpc('ks_order_create', { p_id: id, p_name: name + ' ' + pass + ' ' + full, p_plan: proSel }).then(function(j) {
+    var id = randHex(16), plan = proSel;
+    rpc('ks_order_create', { p_id: id, p_name: name + ' ' + pass + ' ' + full, p_plan: plan }).then(function(j) {
       orderBusy = false;
       if (!j || !j.ok) { toast('داواکاری نەنێردرا، دواتر هەوڵ بدەرەوە', 'bad'); return; }
-      safeSet(ORDER_KEY, id); myOrder = { id:id, name:name + ' ' + pass + ' ' + full, plan:proSel, status:'WAIT' }; renderPro(); toast('داواکارییەکەت نێردرا ✅');
+      safeSet(ORDER_KEY, id); myOrder = { id:id, name:name + ' ' + pass + ' ' + full, plan:plan, status:'WAIT' }; renderPro(); toast('داواکارییەکەت نێردرا ✅'); if (done) done();
     }).catch(function() { orderBusy = false; toast('خزمەتگوزاری داواکاری ئامادە نییە', 'bad'); });
   }
   function orderCancel() {
@@ -4480,6 +4524,7 @@ html .cal-days .cal-d small{font-size:clamp(8px,2.3vw,11.5px);letter-spacing:0;w
       var un = base, k = 1; while (taken(un)) un = base + (++k);
       var days = DUR_DAYS[o.plan], pw = parts[1] || randHex(3), now = Date.now();
       var nu = { username:un, password:pw, role:'user', name:ordWho(o), avatar:roleDefaultAvatar('user'), avatarCustom:false, active:true, createdAt:dateKey(0), createdAtMs:now, keyDuration:o.plan, keyExpiresAt:now + days * 86400000 };
+      function create() {
       orderBusy = true;
       wr('ks_save_user', { p_token: TOKEN, p_profile: nu }).then(function(j) {
         orderBusy = false;
@@ -4487,6 +4532,14 @@ html .cal-days .cal-d small{font-size:clamp(8px,2.3vw,11.5px);letter-spacing:0;w
         USERS = loadUsers().filter(function(x) { return x.username !== un; }); USERS.push(nu); cache.users = USERS; usersSnap[un] = JSON.stringify(nu); oneDevice(nu);
         send({ p_username: un, p_password: pw }, function() { USERS = loadUsers().filter(function(x) { return x.username !== un; }); saveUsers(USERS); });
       });
+      }
+      if (o.status !== 'WAIT') { create(); return; }
+      orderBusy = true;
+      rpc('ks_order_set', { p_token: TOKEN, p_id: id, p_status: 'PAY' }).then(function(j) {
+        orderBusy = false;
+        if (!j || !j.ok) { toast('نەکرا — لەوانەیە کڕیار پاشگەز بووبێتەوە', 'bad'); orderPoll(); return; }
+        o.status = 'PAY'; create();
+      }).catch(function() { orderBusy = false; toast('هەڵەیەک ڕوویدا، دووبارە هەوڵ بدە', 'bad'); });
     });
   }
   function renderPro() {
@@ -4516,11 +4569,9 @@ html .cal-days .cal-d small{font-size:clamp(8px,2.3vw,11.5px);letter-spacing:0;w
       return true;
     }
     if ((b = t.closest('[data-pro-plan]'))) { proSel = b.getAttribute('data-pro-plan'); renderPro(); return true; }
-    if (t.closest('[data-pro-fib]')) { openFib(); return true; }
-    if (t.closest('[data-ord-new]')) { orderCreate(); return true; }
+    if (t.closest('[data-pro-buy]')) { openPaySheet(); return true; }
     if (t.closest('[data-ord-cancel]')) { orderCancel(); return true; }
     if (CUR.role === 'admin' && (b = t.closest('[data-ord]'))) { orderSet(b.getAttribute('data-oid'), b.getAttribute('data-ord')); return true; }
-    if (t.closest('[data-pro-copy]')) { copyText(PRO_FIB_NUMBER, 'ژمارەکە کۆپی کرا ✅'); return true; }
     return false;
   }
 
