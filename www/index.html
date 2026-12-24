@@ -3201,8 +3201,8 @@ html .cal-days .cal-d small{font-size:clamp(8px,2.3vw,11.5px);letter-spacing:0;w
     if (!st.notify || typeof st.notify !== 'object') st.notify = { enabled:false, lastDate:'' };
     return st.notify;
   }
-  /* ===== کلیلی ژیری دەستکرد: بۆ نوێکردنەوە تەنها ئەم دێڕە بگۆڕە ===== */
-  var AI_KEY = 'AQ.Ab8RN6Jb_8a9dzH8C6tS5mxHIXpaHBIbcKis8Ih9us6lZiuk6w';
+  /* کلیلی ڕاستەقینە لە Supabase Secrets (GEMINI_KEY) هەڵگیراوە، نەک لێرە */
+  var AI_KEY = 'server';
   function ensureAI(st) {
     if (!st.ai) st.ai = { active:'gemini', keys:{} };
     st.ai.active = 'gemini';
@@ -3452,11 +3452,19 @@ html .cal-days .cal-d small{font-size:clamp(8px,2.3vw,11.5px);letter-spacing:0;w
   }
 
   /* ===== سیستەمی خۆکاری دۆزینەوەی مۆدێلی ژیری دەستکرد ===== */
+  /* داواکارییەکانی Gemini لە ڕێگەی Edge Function ـەوە دەچن */
+  function aiFetch(url, opts) {
+    var u = new URL(url), h = { 'Content-Type': 'application/json', 'apikey': SB_KEY };
+    if (SB_KEY.indexOf('eyJ') === 0) h.Authorization = 'Bearer ' + SB_KEY;
+    return fetch(SB_URL + '/functions/v1/ai', { method: 'POST', headers: h, body: JSON.stringify({
+      token: TOKEN, path: u.pathname, body: opts && opts.body ? JSON.parse(opts.body) : null
+    }) });
+  }
   function getGeminiModels(key) {
     var k = String(key || '').trim();
     if (!k) return Promise.reject(new Error('NO_KEY'));
     if (geminiModelCache[k] && geminiModelCache[k].length) return Promise.resolve(geminiModelCache[k]);
-    return fetch('https://generativelanguage.googleapis.com/v1beta/models?key=' + encodeURIComponent(k))
+    return aiFetch('https://generativelanguage.googleapis.com/v1beta/models?key=' + encodeURIComponent(k))
       .then(function(r) {
         if (!r.ok) { var err = new Error('HTTP_' + r.status); err.status = r.status; throw err; }
         return r.json();
@@ -3488,7 +3496,7 @@ html .cal-days .cal-d small{font-size:clamp(8px,2.3vw,11.5px);letter-spacing:0;w
         if (idx >= models.length) return Promise.reject(new Error('ALL_FAILED'));
         var model = models[idx++];
         var url = 'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) + ':generateContent?key=' + encodeURIComponent(key);
-        return fetch(url, {
+        return aiFetch(url, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ contents: [{ parts: parts }], generationConfig: { temperature: 0.1 } })
@@ -3540,7 +3548,7 @@ html .cal-days .cal-d small{font-size:clamp(8px,2.3vw,11.5px);letter-spacing:0;w
     renderFoods();
 
     var prompt = 'تەنها و تەنها JSON بگەڕێنەرەوە بەبێ هیچ نووسینێکی زیادە. تەنها خواردنی ڕاستەقینە و باو و ماقووڵ بهێنە کە خەڵک بەڕاستی دەیخۆن (بەتایبەت لە کوردستان و عێراق)؛ خواردنی خەیاڵی یان تێکەڵەی سەیر یان پێکهاتەی خاو کە ناخورێت مەهێنە. هەموو جۆرە باوەکانی خواردن و خواردنەوەی پەیوەندیدار (تا ٢٠ جۆر) بە "' + q + '" بدۆزەرەوە (بۆ نموونە ئەگەر شۆربایە، چەند جۆرە شۆربایەک) بۆ هەر ١٠٠ گرام (نەک بۆ هەموو بەشەکە)، و cal دەبێت لەگەڵ 4*pro + 4*carb + 9*fat یەک بگرێتەوە، بەم شێوەیە: [{"name":"ناوی خواردن بە کوردی","cat":"خواردن","emoji":"🍛","cal":150,"pro":10,"carb":20,"fat":5,"piece":0,"cup":0,"serving":250}]. piece کێشی یەک دانەیە بە گرام (ئەگەر بە دانە ناژمێردرێت 0)، cup کێشی یەک پەرداخ بە گرام (تەنها بۆ خواردنەوە و شۆربا و دانەوێڵە، ئەگینا 0)، serving کێشی یەک بەشی ئاسایی بە گرام. cat دەبێت تەنها یەکێک بێت لەمانە: «خواردن» یان «شۆربا» یان «خواردنەوە». emoji دەبێت یەک ئیمۆجی گونجاو بێت بۆ هەمان خواردن. ئەگەر کەمتر هەبوو کەمتر بگەڕێنەرەوە، و ئەگەر ناوەکە خواردن نەبوو [] بگەڕێنەرەوە.';
-    fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=' + encodeURIComponent(cleanKey), {
+    aiFetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=' + encodeURIComponent(cleanKey), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig: { temperature: 0.1 } })
@@ -3614,7 +3622,7 @@ html .cal-days .cal-d small{font-size:clamp(8px,2.3vw,11.5px);letter-spacing:0;w
   function askGemini(parts) {
     var key = String((ensureAI(S).keys.gemini || {}).key || '').trim();
     if (!key) return Promise.reject(new Error('no-key'));
-    return fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=' + encodeURIComponent(key), {
+    return aiFetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=' + encodeURIComponent(key), {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ contents: [{ parts: parts }], generationConfig: { temperature: 0.1 } })
     }).then(function(r) { if (!r.ok) throw new Error(r.status); return r.json(); })
