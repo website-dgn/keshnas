@@ -17,9 +17,17 @@ jobs:
       - run: npx cap sync android
       - name: Add camera permission
         run: |
-          MANIFEST=android/app/src/main/AndroidManifest.xml
-          sed -i ‘s|</manifest>|    <uses-permission android:name=“android.permission.CAMERA” />\n    <uses-feature android:name=“android.hardware.camera” android:required=“false” />\n</manifest>|’ “$MANIFEST”
-          grep -q ‘android.permission.CAMERA’ “$MANIFEST”
+          python3 - <<'EOF'
+          p = 'android/app/src/main/AndroidManifest.xml'
+          s = open(p, encoding='utf-8').read()
+          if 'android.permission.CAMERA' not in s:
+              add = '    <uses-permission android:name="android.permission.CAMERA" />\n'
+              add += '    <uses-feature android:name="android.hardware.camera" android:required="false" />\n'
+              assert '</manifest>' in s, s
+              s = s.replace('</manifest>', add + '</manifest>')
+              open(p, 'w', encoding='utf-8').write(s)
+          print(s)
+          EOF
       - run: chmod +x android/gradlew && cd android && ./gradlew assembleDebug
       - uses: actions/upload-artifact@v4
         with:
