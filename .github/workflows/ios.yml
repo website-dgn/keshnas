@@ -11,9 +11,17 @@ jobs:
       - run: npm install
       - run: npx cap add ios
       - run: npx cap sync ios
+      - name: Add camera permissions
+        run: |
+          PLIST=ios/App/App/Info.plist
+          plutil -replace NSCameraUsageDescription -string "کامێرا بۆ سکانی بارکۆد و وێنەگرتنی خواردن بەکاردێت" "$PLIST"
+          plutil -replace NSPhotoLibraryUsageDescription -string "بۆ هەڵبژاردنی وێنەی خواردن" "$PLIST"
+          plutil -replace NSMicrophoneUsageDescription -string "بۆ کامێرا کاتێک ڤیدیۆ تۆمار دەکرێت" "$PLIST"
       - run: |
           cd ios/App
-          xcodebuild -workspace App.xcworkspace -scheme App -configuration Release -sdk iphoneos -derivedDataPath build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY=“” build
+          xcodebuild -workspace App.xcworkspace -scheme App -configuration Release -sdk iphoneos -derivedDataPath build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build
+      - name: Check camera permission
+        run: plutil -extract NSCameraUsageDescription raw ios/App/build/Build/Products/Release-iphoneos/App.app/Info.plist
       - run: |
           mkdir Payload
           cp -R ios/App/build/Build/Products/Release-iphoneos/App.app Payload/
