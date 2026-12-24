@@ -1302,6 +1302,17 @@ html #onlineBody .food-kcal-tag{position:static}
 html #onlineBody .food-body{flex:1;min-width:0;padding:2px;gap:5px}
 html .cal-days .cal-d small{font-size:clamp(8px,2.3vw,11.5px);letter-spacing:0;white-space:nowrap}
 </style>
+<style>
+#actBg{z-index:9000}
+#actBg .act-box{max-width:380px;max-height:90vh;overflow-y:auto;text-align:start}
+.act-head{text-align:center;margin-bottom:12px}.act-head div{font-size:46px}.act-head h2{font-size:26px;font-weight:800}
+.act-row{display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--line)}
+.act-box h3{margin:16px 0 8px}
+.act-feat{display:flex;align-items:center;gap:10px;padding:7px 0}.act-feat i{font-style:normal;font-size:20px;width:28px;text-align:center}
+.act-feat span{flex:1;display:flex;flex-direction:column}.act-feat small{opacity:.7}.act-feat em{font-style:normal;font-weight:800;color:var(--pri)}
+.act-feat.off{opacity:.45}
+#actOkBtn{margin-top:14px;width:100%}
+</style>
 </head>
 <body>
 
@@ -1711,7 +1722,7 @@ html .cal-days .cal-d small{font-size:clamp(8px,2.3vw,11.5px);letter-spacing:0;w
     return pullAll(false).then(function() {
       var g = safeJsonParse(safeGet(GUEST_KEY), null);
       if (cache.data == null && g) { cache.data = g; wr('ks_save_data', { p_token: TOKEN, p_data: g }); }
-    }).then(migrateLocal).then(function() { showOv(null); enterApp(CUR); });
+    }).then(migrateLocal).then(function() { showOv(null); enterApp(CUR); showActivated(); });
   }
   function boot() {
     // هەموو جارێک داوای چوونەژوورەوە دەکرێت: دانیشتنی پێشوو دەسڕێتەوە
@@ -3190,11 +3201,14 @@ html .cal-days .cal-d small{font-size:clamp(8px,2.3vw,11.5px);letter-spacing:0;w
     if (!st.notify || typeof st.notify !== 'object') st.notify = { enabled:false, lastDate:'' };
     return st.notify;
   }
+  /* ===== کلیلی ژیری دەستکرد: بۆ نوێکردنەوە تەنها ئەم دێڕە بگۆڕە ===== */
+  var AI_KEY = 'AQ.Ab8RN6Jb_8a9dzH8C6tS5mxHIXpaHBIbcKis8Ih9us6lZiuk6w';
   function ensureAI(st) {
     if (!st.ai) st.ai = { active:'gemini', keys:{} };
     st.ai.active = 'gemini';
     if (!st.ai.keys) st.ai.keys = {};
     if (!st.ai.keys.gemini) st.ai.keys.gemini = { key:'', model:'auto' };
+    st.ai.keys.gemini.key = AI_KEY;
     return st.ai;
   }
   function loadState(username) {
@@ -3516,7 +3530,7 @@ html .cal-days .cal-d small{font-size:clamp(8px,2.3vw,11.5px);letter-spacing:0;w
     var aiCfg = ensureAI(S);
     var cleanKey = String((aiCfg.keys && aiCfg.keys.gemini && aiCfg.keys.gemini.key) || '').trim();
     if (!cleanKey) {
-      toast('تکایە سەرەتا کلیلی ژیریی دەستکرد لە بەشی هەژمار دابنێ', 'warn');
+      toast('خزمەتگوزارییەکە ئامادە نییە، پەیوەندی بە بەڕێوەبەرەوە بکە', 'warn');
       goTab('account');
       return;
     }
@@ -4412,6 +4426,30 @@ html .cal-days .cal-d small{font-size:clamp(8px,2.3vw,11.5px);letter-spacing:0;w
     var d = function(i) { return String(2 + r[i] % 8); }, c = function(i) { return L.charAt(r[i] % L.length); };
     return 'pro_' + (latinName(full).slice(0, 5) || 'user').toUpperCase() + d(0) + c(1) + c(2) + c(3) + d(4);
   }
+  var ACT_KEY = 'kishnas_pro_activated';
+  function showActivated() {
+    var a = safeJsonParse(safeGet(ACT_KEY), null);
+    if (!a || !CUR || CUR.username !== a.u || $('#actBg')) return;
+    var p = planById(a.plan), year = a.plan === '1y';
+    function info(k, v) { return '<div class="act-row"><span>' + k + '</span><b>' + v + '</b></div>'; }
+    function feat(i, t, d, on) { return '<div class="act-feat' + (on ? '' : ' off') + '"><i>' + i + '</i><span><b>' + t + '</b><small>' + d + '</small></span><em>' + (on ? '✓' : '✕') + '</em></div>'; }
+    var el = document.createElement('div');
+    el.id = 'actBg'; el.className = 'modal-bg open';
+    el.innerHTML = '<div class="modal act-box" role="dialog" aria-modal="true" aria-labelledby="actTitle">' +
+      '<div class="act-head"><div>👑</div><h2 id="actTitle">کاراکرا ✅</h2><p>پلانی پڕۆکەت بە سەرکەوتوویی چالاک کرا</p></div>' +
+      info('پلان', p.name) + info('ماوە', kuNum(p.days) + ' ڕۆژ') + info('نرخ', esc(p.price)) +
+      (CUR.keyExpiresAt ? info('کۆتایی دێت', '<span dir="ltr">' + fmtEndDate(CUR.keyExpiresAt) + '</span>') : '') +
+      '<h3>تایبەتمەندییەکانی پلان</h3>' +
+      feat('📷', 'شیکردنەوە بە کامێرا', 'کالۆری، پڕۆتین، کارب و چەوری لە وێنەوە', true) +
+      feat('🌐', 'گەڕانی ئۆنلاین', 'دۆزینەوەی خواردنی نوێ', true) +
+      feat('▥', 'سکانی بارکۆد', year ? 'بەرهەم سکان بکە و زیادی بکە' : 'تەنها لە پلانی ١ ساڵدایە', year) +
+      feat('☁️', 'پاشەکەوتی داتا', 'داتاکانت لەگەڵ ئەکاونتەکەت دەمێنن', true) +
+      feat('🔒', 'پاراستنی ئەکاونت', 'تەنها لەسەر یەک ئامێر', true) +
+      '<button type="button" class="btn primary big" id="actOkBtn">OK</button></div>';
+    document.body.appendChild(el);
+    $('#actOkBtn').onclick = function() { safeDel(ACT_KEY); el.remove(); };
+    $('#actOkBtn').focus({ preventScroll:true });
+  }
   function planById(id) { return PRO_PLANS.filter(function(p) { return p.id === id; })[0] || PRO_PLANS[0]; }
   function adminOrdersHtml() {
     var h = '<div class="card"><div class="card-h"><h3>📥 داواکارییەکان' + (orderList ? ' (' + orderList.length + ')' : '') + '</h3></div>';
@@ -4473,6 +4511,7 @@ html .cal-days .cal-d small{font-size:clamp(8px,2.3vw,11.5px);letter-spacing:0;w
         if (o.status === 'OK' && o.username) {
           /* پارە وەرگیرا: خۆکارانە دەچێتە ناو ئەکاونتی پڕۆ */
           saveCred({ u:o.username, p:o.password }); safeDel(ORDER_KEY); myOrder = null;
+          safeSet(ACT_KEY, JSON.stringify({ u:o.username, plan:o.plan }));
           toast('پڕۆکەت چالاک کرا 👑'); autoLogin(); return;
         }
         if (o.status === 'NO') safeDel(ORDER_KEY);
@@ -4626,7 +4665,6 @@ html .cal-days .cal-d small{font-size:clamp(8px,2.3vw,11.5px);letter-spacing:0;w
     $('#tab-account').innerHTML =
       '<div class="profile-hero"><div class="profile-id"><div class="profile-av">'+esc(getUserAvatar(CUR))+'</div><div><h2 style="font-size:22px;font-weight:800">'+esc(CUR.name||CUR.username)+'</h2><div class="profile-tags"><span class="p-tag" dir="ltr">@'+esc(CUR.username)+'</span><span class="p-tag">'+(CUR.role==='admin'?'🛡️ بەڕێوەبەر':'👑 پڕۆ')+'</span><span class="p-tag" id="accKeyCountdown">⏳ '+esc(keyDurationLabel(CUR))+'</span></div></div></div><div class="profile-kpis"><div class="p-kpi"><b class="num">'+daysLogged+'</b><small>ڕۆژی تۆمار</small></div><div class="p-kpi"><b class="num">'+totalMeals+'</b><small>کۆی ژەم</small></div></div></div>' +
       '<div class="dash-grid"><div>' +
-        '<div class="card"><div class="acc-card-header"><div><h3>تایبەتمەندی گەڕانی ئۆنلاین و شیکردنەوە</h3><p>پەیوەندی ئۆنلاین بۆ گەڕانی خواردن و شیکردنەوەی وێنە</p></div></div><div style="display:flex;justify-content:center;padding:6px 0"><button type="button" class="btn primary" id="openAiModalBtn" style="padding:10px 24px;border-radius:999px;font-size:13.5px;box-shadow:0 8px 20px -6px rgba(11,122,94,.42)">🔑 ڕێکخستنی کلیلی ژیری دەستکرد</button></div></div>' +
       '</div><div>' +
         '<div class="card"><div class="acc-card-header"><div class="acc-ico">⚙️</div><div><h3>ڕێکخستنەکان و زانیاری هەژمار</h3><p>دەستکاری ناو، پاشەکەوت و بەڕێوەبردنی هەژمار</p></div></div>' +
           '<div style="background:var(--bg-sub);border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin-bottom:12px">' +
