@@ -1294,6 +1294,8 @@ html #tab-pro .pro-plan .pf-row.off>i.bar{filter:saturate(.7)}
 .bc-view img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000}.bc-view img[hidden]{display:none}
 .bc-view img:not([hidden])+i{display:none}
 .bc-view::after{content:"";position:absolute;inset:14px;pointer-events:none;--c:linear-gradient(#fff,#fff);background:var(--c) top left/30px 4px,var(--c) top left/4px 30px,var(--c) top right/30px 4px,var(--c) top right/4px 30px,var(--c) bottom left/30px 4px,var(--c) bottom left/4px 30px,var(--c) bottom right/30px 4px,var(--c) bottom right/4px 30px;background-repeat:no-repeat}
+.bc-view #bcShot.bc-zoom{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000;z-index:2;animation:bcZoom .45s cubic-bezier(.2,.8,.2,1)}
+@keyframes bcZoom{from{transform:scale(.45)}to{transform:scale(1)}}
 .bc-view{height:170px}.bc-view i{left:28px;right:28px;animation-name:bcMoveIn}
 @keyframes bcMoveIn{from{top:28px}to{top:140px}}
 .os-inp{position:relative;flex:1;min-width:0;display:flex}.os-inp input{width:100%;padding-left:46px}
@@ -3620,31 +3622,67 @@ html .cal-days .cal-d small{font-size:clamp(8px,2.3vw,11.5px);letter-spacing:0;w
   }
 
   /* ===== سکانی بارکۆد ===== */
-  var bcReader = null, bcRun = 0, bcLib = null;
+  var bcStream = null, bcTimer = null, bcRun = 0, bcLib = null;
+  var BC_FORMATS = ['ean_13', 'ean_8', 'upc_a', 'upc_e'];
   function bcStatus(t) { $('#bcStatus').textContent = t; }
   function bcWait(on) { $('#bcWait').hidden = !on; }
-  function bcStop() { bcWait(false); if (bcReader) { bcReader.reset(); bcReader = null; } }
-  function loadZXing() {
-    if (window.ZXing) return Promise.resolve();
-    if (!bcLib) bcLib = new Promise(function(ok, no) {
-      var sc = document.createElement('script');
-      sc.src = 'https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js';
-      sc.onload = ok; sc.onerror = function() { bcLib = null; sc.remove(); no(); };
-      document.head.appendChild(sc);
-    });
+  function bcCamOff() {
+    clearTimeout(bcTimer); bcTimer = null;
+    if (bcStream) { bcStream.getTracks().forEach(function(t) { t.stop(); }); bcStream = null; }
+    $('#bcVideo').srcObject = null;
+  }
+  function bcStop() { bcWait(false); bcCamOff(); }
+  /* خوێنەری بارکۆد: هی خودی وێبگەڕ ئەگەر هەبێت، ئەگینا کتێبخانەی barcode-detector (بۆ iPhone) */
+  function bcDetector() {
+    if (bcLib) return bcLib;
+    function fromLib() {
+      return new Promise(function(ok, no) {
+        var sc = document.createElement('script');
+        sc.src = 'https://cdn.jsdelivr.net/npm/barcode-detector@3.2.4/dist/iife/ponyfill.js';
+        sc.onload = function() { ok(new window.BarcodeDetectionAPI.BarcodeDetector({ formats: BC_FORMATS })); };
+        sc.onerror = function() { sc.remove(); no(new Error('lib')); };
+        document.head.appendChild(sc);
+      });
+    }
+    var Native = window.BarcodeDetector;
+    bcLib = (Native && Native.getSupportedFormats ? Native.getSupportedFormats() : Promise.resolve([]))
+      .then(function(f) { return f.indexOf('ean_13') !== -1 ? new Native({ formats: BC_FORMATS }) : fromLib(); }, fromLib);
+    bcLib.catch(function() { bcLib = null; });
     return bcLib;
   }
-  function bcShow(src) { var im = $('#bcShot'); if (src) im.src = src; else im.removeAttribute('src'); im.hidden = !src; }
-  function bcSnap() {
-    var v = $('#bcVideo'); if (!v.videoWidth) return;
-    var c = document.createElement('canvas'); c.width = v.videoWidth; c.height = v.videoHeight;
-    c.getContext('2d').drawImage(v, 0, 0); bcShow(c.toDataURL('image/jpeg', .85));
+  function bcShow(src) { var im = $('#bcShot'); im.classList.remove('bc-zoom'); if (src) im.src = src; else im.removeAttribute('src'); im.hidden = !src; }
+  /* تەنها شوێنی بارکۆدەکە دەبڕێت و گەورەی دەکات */
+  function bcZoomShot(cv, box) {
+    var pad = box.width * 0.15, x = Math.max(0, box.x - pad), y = Math.max(0, box.y - pad);
+    var w = Math.min(cv.width - x, box.width + pad * 2), h = Math.min(cv.height - y, Math.max(box.height + pad * 2, w * 0.6));
+    if (!(w > 0 && h > 0)) return;
+    var c = document.createElement('canvas'); c.width = 720; c.height = Math.round(720 * h / w);
+    c.getContext('2d').drawImage(cv, x, y, w, h, 0, 0, c.width, c.height);
+    bcShow(c.toDataURL('image/jpeg', .9)); $('#bcShot').classList.add('bc-zoom');
   }
-  function bcNewReader() {
-    var hints = new Map(), F = ZXing.BarcodeFormat;
-    hints.set(ZXing.DecodeHintType.POSSIBLE_FORMATS, [F.EAN_13, F.EAN_8, F.UPC_A, F.UPC_E]);
-    hints.set(ZXing.DecodeHintType.TRY_HARDER, true);
-    return new ZXing.BrowserMultiFormatReader(hints);
+  function bcScan(det, run) {
+    var v = $('#bcVideo'), cv = document.createElement('canvas'), ctx = cv.getContext('2d'), n = 0;
+    function next() { if (run === bcRun && bcStream) bcTimer = setTimeout(tick, 90); }
+    function tick() {
+      if (run !== bcRun || !bcStream) return;
+      var W = v.videoWidth, H = v.videoHeight;
+      if (!W) { next(); return; }
+      /* نۆرە بە نۆرە: هەموو وێنەکە، پاشان ناوەڕاستەکەی بە زووم */
+      var part = (n++ % 2) ? 0.5 : 1, sw = W * part, sh = H * part;
+      cv.width = Math.min(1280, Math.round(sw * (part < 1 ? 2 : 1))); cv.height = Math.round(cv.width * sh / sw);
+      ctx.drawImage(v, (W - sw) / 2, (H - sh) / 2, sw, sh, 0, 0, cv.width, cv.height);
+      det.detect(cv).then(function(hits) {
+        if (run !== bcRun) return;
+        var hit = hits && hits[0];
+        if (!hit) { next(); return; }
+        var code = hit.rawValue;
+        bcZoomShot(cv, hit.boundingBox); bcCamOff();
+        if (navigator.vibrate) navigator.vibrate(60);
+        bcStatus('✅ ' + code);
+        setTimeout(function() { if (run === bcRun) bcLookup(code); }, 700);
+      }, next);
+    }
+    tick();
   }
   function openBarcode() {
     bcShow(''); $('#bcAgain').hidden = true;
@@ -3652,14 +3690,25 @@ html .cal-days .cal-d small{font-size:clamp(8px,2.3vw,11.5px);letter-spacing:0;w
     $('#bcNum').value = ''; $('#bcFrontWrap').hidden = true;
     $('#barcodeBg').classList.add('open');
     bcStatus('کامێرا دەکرێتەوە...');
-    loadZXing().then(function() {
-      if (run !== bcRun) return;
-      bcReader = bcNewReader();
-      bcStatus('بارکۆدەکە لەسەر هێڵە سوورەکە ڕابگرە');
-      return bcReader.decodeFromConstraints({ video: { facingMode: 'environment', width: { ideal: 1280 }, height: { ideal: 720 } } }, $('#bcVideo'), function(res) {
-        if (res && run === bcRun) { bcSnap(); bcLookup(res.getText()); }
-      });
-    }).catch(function() { if (run === bcRun) bcStatus('کامێرا نەکرایەوە. وێنەی بارکۆدەکە بگرە یان ژمارەکەی بنووسە.'); });
+    var det = bcDetector();
+    navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } } })
+      .then(function(stream) {
+        if (run !== bcRun) { stream.getTracks().forEach(function(t) { t.stop(); }); return; }
+        bcStream = stream;
+        var v = $('#bcVideo'), tr = stream.getVideoTracks()[0];
+        v.srcObject = stream; var p = v.play(); if (p) p.catch(function() {});
+        try {
+          var cap = tr.getCapabilities ? tr.getCapabilities() : {}, adv = {};
+          if (cap.zoom) adv.zoom = Math.min(cap.zoom.max, Math.max(cap.zoom.min, 2));
+          if (cap.focusMode && cap.focusMode.indexOf('continuous') !== -1) adv.focusMode = 'continuous';
+          if (Object.keys(adv).length) tr.applyConstraints({ advanced: [adv] }).catch(function() {});
+        } catch (e) {}
+        return det.then(function(d) {
+          if (run !== bcRun) return;
+          bcStatus('بارکۆدەکە لەسەر هێڵە سوورەکە ڕابگرە');
+          bcScan(d, run);
+        }, function() { if (run === bcRun) bcStatus('خوێنەری بارکۆد بار نەبوو. ئینتەرنێت بپشکنە یان ژمارەکەی بنووسە.'); });
+      }).catch(function() { if (run === bcRun) bcStatus('کامێرا نەکرایەوە. وێنەی بارکۆدەکە بگرە یان ژمارەکەی بنووسە.'); });
   }
   function askGemini(parts) {
     var key = String((ensureAI(S).keys.gemini || {}).key || '').trim();
@@ -3714,10 +3763,18 @@ html .cal-days .cal-d small{font-size:clamp(8px,2.3vw,11.5px);letter-spacing:0;w
     var url = URL.createObjectURL(file);
     bcShow(url); $('#bcAgain').hidden = false;
     bcStatus(''); bcWait(true);
-    loadZXing().then(function() { return bcNewReader().decodeFromImageUrl(url); })
-      .then(function(res) { if (run === bcRun) bcLookup(res.getText()); })
-      .catch(function() { bcWait(false); if (run === bcRun) bcStatus('بارکۆد لە وێنەکەدا نەخوێنرایەوە. نزیکتر و ڕوونتر بیگرە.'); })
-      ;
+    var im = new Image();
+    var loaded = new Promise(function(ok, no) { im.onload = ok; im.onerror = no; im.src = url; });
+    Promise.all([bcDetector(), loaded]).then(function(r) {
+      var k = Math.min(1, 1600 / Math.max(im.naturalWidth, im.naturalHeight)), cv = document.createElement('canvas');
+      cv.width = Math.round(im.naturalWidth * k); cv.height = Math.round(im.naturalHeight * k);
+      cv.getContext('2d').drawImage(im, 0, 0, cv.width, cv.height);
+      return r[0].detect(cv);
+    }).then(function(hits) {
+      if (run !== bcRun) return;
+      if (!hits.length) throw new Error('none');
+      bcLookup(hits[0].rawValue);
+    }).catch(function() { if (run === bcRun) { bcWait(false); bcStatus('بارکۆد لە وێنەکەدا نەخوێنرایەوە. نزیکتر و ڕوونتر بیگرە.'); } });
   }
   function bcFromFront(file) {
     var run = ++bcRun; bcStop();
