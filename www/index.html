@@ -1294,8 +1294,8 @@ html #tab-pro .pro-plan .pf-row.off>i.bar{filter:saturate(.7)}
 .bc-view img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000}.bc-view img[hidden]{display:none}
 .bc-view img:not([hidden])+i{display:none}
 .bc-view::after{content:"";position:absolute;inset:14px;pointer-events:none;--c:linear-gradient(#fff,#fff);background:var(--c) top left/30px 4px,var(--c) top left/4px 30px,var(--c) top right/30px 4px,var(--c) top right/4px 30px,var(--c) bottom left/30px 4px,var(--c) bottom left/4px 30px,var(--c) bottom right/30px 4px,var(--c) bottom right/4px 30px;background-repeat:no-repeat}
-.bc-view #bcShot.bc-zoom{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#000;z-index:2;animation:bcZoom .6s cubic-bezier(.2,.8,.2,1)}
-@keyframes bcZoom{from{transform:scale(.45)}to{transform:scale(1)}}
+.bc-view #bcShot.bc-zoom{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:2;animation:bcZoom .6s cubic-bezier(.2,.8,.2,1) forwards}
+@keyframes bcZoom{from{opacity:.4;transform:scale(1)}to{opacity:1;transform:scale(1.08)}}
 .bc-view{height:170px}
 html #barcodeBg.modal-bg{align-items:flex-start!important;justify-content:center!important;padding:calc(var(--topbar-h, 65px) + 10px) 14px 14px!important;background:rgba(8,20,16,.35)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
 html #barcodeBg .modal{width:100%!important;max-width:360px!important;height:auto!important;max-height:100%!important;margin:0!important;padding:10px!important;border-radius:22px!important;overflow:auto;box-shadow:0 24px 48px -16px rgba(0,0,0,.45)}
@@ -1307,12 +1307,15 @@ html #barcodeBg .os-close{width:30px;height:30px;min-height:0}
 #barcodeBg .bc-photo{margin-bottom:6px}#barcodeBg .btn{min-height:38px;padding-top:6px;padding-bottom:6px;font-size:12.5px}
 #barcodeBg .os-bar{gap:6px;margin:0}#barcodeBg .os-bar input{min-height:38px;height:38px;font-size:13px}
 #barcodeBg .bc-view{width:100%;height:auto;min-height:0;aspect-ratio:2/1;border-radius:16px;flex:none;margin:0}
-#barcodeBg .bc-view video{width:100%;height:100%;object-fit:cover}
+#barcodeBg .bc-view{background:var(--soft)}
+#barcodeBg .bc-view::after{display:none}
+#barcodeBg .bc-view video{width:100%;height:100%;object-fit:cover;transform:scale(1.35)}
+#barcodeBg .bc-view img{object-fit:cover;background:transparent}
 .bc-frame{position:absolute;inset:0;border-radius:16px;border:3px solid #2dd4bf;pointer-events:none}
 #barcodeBg .bc-view .bc-frame i{left:14px;right:14px;top:50%;animation:bcLine 1.6s ease-in-out infinite alternate}
 @keyframes bcLine{from{top:12%}to{top:88%}}
 .bc-tools{position:absolute;bottom:8px;right:8px;display:flex;justify-content:center;gap:8px;direction:ltr;z-index:3}.bc-tools[hidden],.bc-tools [hidden]{display:none}
-.bc-tools button{position:relative;display:grid;place-items:center;width:38px;height:38px;padding:0;border-radius:50%;border:1px solid rgba(255,255,255,.28);background:rgba(12,24,20,.55);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);color:#fff;cursor:pointer;box-shadow:0 8px 20px -6px rgba(0,0,0,.6),inset 0 1px 1px rgba(255,255,255,.25);transition:transform .2s,background .3s,box-shadow .3s}
+.bc-tools button{position:relative;display:grid;place-items:center;width:38px;height:38px;padding:0;border-radius:50%;border:1px solid rgba(255,255,255,.28);background:rgba(255,255,255,.28);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);color:#fff;cursor:pointer;box-shadow:0 8px 20px -6px rgba(0,0,0,.6),inset 0 1px 1px rgba(255,255,255,.25);transition:transform .2s,background .3s,box-shadow .3s}
 .bc-tools button svg{display:block;pointer-events:none}.bc-tools button .bt-bolt{transition:fill .3s}
 .bc-tools button:active{transform:scale(.9)}
 .bc-tools button.on{background:linear-gradient(145deg,#fde9a9,#e0ac2f);color:#3b2a00;border-color:#fff3c4;box-shadow:0 0 0 6px rgba(247,215,116,.25),0 0 28px 6px rgba(247,215,116,.6)}
@@ -3697,8 +3700,8 @@ html .cal-days .cal-d small{font-size:clamp(8px,2.3vw,11.5px);letter-spacing:0;w
       /* نۆرە بە نۆرە: هەموو وێنەکە، پاشان ناوەڕاستەکەی بە زووم */
       /* تەنها ئەو بەشە دەخوێندرێتەوە کە لەناو لاکێشەکەدا دیارە */
       var box = v.parentNode, ar = box.clientWidth / box.clientHeight || 2;
-      var vw = Math.min(W, H * ar), vh = Math.min(H, W / ar);
-      var part = (n++ % 2) ? 0.7 : 1, sw = vw * part, sh = vh * part;
+      var vw = Math.min(W, H * ar) / 1.35, vh = Math.min(H, W / ar) / 1.35;
+      var part = (n++ % 2) ? 0.75 : 1, sw = vw * part, sh = vh * part;
       cv.width = Math.min(1280, Math.round(sw * (part < 1 ? 2 : 1))); cv.height = Math.round(cv.width * sh / sw);
       ctx.drawImage(v, (W - sw) / 2, (H - sh) / 2, sw, sh, 0, 0, cv.width, cv.height);
       det.detect(cv).then(function(hits) {
@@ -3708,7 +3711,7 @@ html .cal-days .cal-d small{font-size:clamp(8px,2.3vw,11.5px);letter-spacing:0;w
         var code = hit.rawValue;
         /* دوو جار هەمان ژمارە بخوێنرێتەوە، ئەوسا گەڕان دەکرێت */
         if (code !== last) { last = code; next(); return; }
-        bcZoomShot(cv, hit.boundingBox); bcCamOff();
+        bcShow(cv.toDataURL('image/jpeg', .9)); bcZoomShot(cv, hit.boundingBox); bcCamOff();
         if (navigator.vibrate) navigator.vibrate(60);
         bcStatus('✅ ' + code);
         setTimeout(function() { if (run === bcRun) bcLookup(code); }, 1100);
