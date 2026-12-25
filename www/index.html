@@ -1176,6 +1176,20 @@ html .tab.on>*{animation:soft .4s ease-out backwards}
 @keyframes soft{from{opacity:0;transform:translateY(8px)}}
 @media(prefers-reduced-motion:reduce){html .tab.on>*{animation:none}}
 </style>
+<style id="sticky-fix">
+html .cal-pick{order:2;flex:1;min-width:0;display:flex;align-items:center;justify-content:center;gap:4px;padding:4px 8px;border-radius:999px;background:var(--card);border:1px solid var(--line);box-shadow:var(--sh)}
+html .cal-pick select{width:auto;min-width:0;margin:0;padding:6px 8px;border:0;border-radius:999px;background:transparent;color:var(--ink);font:inherit;font-size:14px;font-weight:800;text-align:center;cursor:pointer;box-shadow:none}
+html .cal-pick select#calYear{color:var(--pri)}
+html .cal-pick #calToday{position:relative;flex:none;width:44px;height:44px;padding:0;border:0;border-radius:50%;background:none;cursor:pointer;transition:transform .25s}
+html .cal-pick .ct-face{position:absolute;inset:7px;display:grid;place-items:center;border-radius:50%;background:linear-gradient(145deg,#14958a,#0b4f46);box-shadow:0 6px 12px -4px rgba(11,79,70,.6),inset 0 1px 1px rgba(255,255,255,.35)}
+html .cal-pick .ct-face b{color:#fff;font-size:13px;font-weight:800;line-height:1}
+html .cal-pick .ct-ring{position:absolute;inset:0;width:100%;height:100%;transition:transform .45s}
+html .cal-pick #calToday:active{transform:scale(.92)}
+html .cal-pick #calToday:active .ct-ring{transform:rotate(-120deg)}
+html .cal-pick i{width:4px;height:4px;border-radius:50%;background:var(--pri);flex:none}
+html .cal-strip #wkNext{order:2}
+@media(max-width:959.98px){html .food-toolbar{top:var(--topbar-h, calc(env(safe-area-inset-top,0px) + 65px))!important}}
+</style>
 <style id="foods-pro">
 html #saveProfBtn,html #exportDataBtn{height:46px!important;padding:0 22px!important;font-size:14px!important;border-radius:14px}
 html #tab-pro [data-pro-login]{display:none!important}
@@ -1760,6 +1774,7 @@ html .cal-days .cal-d small{font-size:clamp(8px,2.3vw,11.5px);letter-spacing:0;w
     var c = safeGet(REM_KEY) && readCred();
     if (c) { $('#loginUser').value = c.u; $('#loginPass').value = c.p; handleLoginSubmit(); }
   }
+  var liveSig = '';
   function refreshLive() {
     if (!CUR || !TOKEN || offline || inflight || dirty || saving) return;
     pullAll(true).then(function() {
@@ -1768,6 +1783,9 @@ html .cal-days .cal-d small{font-size:clamp(8px,2.3vw,11.5px);letter-spacing:0;w
       var typing = document.activeElement && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName);
       var modal = document.querySelector('.modal-bg.open');
       if (typing || modal) return;
+      var sig = activeTab + JSON.stringify([cache.msgs, cache.users, cache.devs]);
+      if (sig === liveSig) return;
+      liveSig = sig;
       if (activeTab === 'mail') renderMail();
       else if (activeTab === 'users' && CUR.role === 'admin') renderUsers();
       else if (activeTab === 'pro') renderPro();
@@ -3278,7 +3296,8 @@ html .cal-days .cal-d small{font-size:clamp(8px,2.3vw,11.5px);letter-spacing:0;w
     return String(t || '').toLowerCase().replace(/[يىێ]/g, 'ی').replace(/ك/g, 'ک').replace(/ة/g, 'ە').replace(/[أإآ]/g, 'ا').replace(/ڕ/g, 'ر').replace(/ڵ/g, 'ل').replace(/ۆ/g, 'و').replace(/و+/g, 'و').replace(/[\u200c\u0640]/g, '').replace(/\s+/g, ' ').trim();
   }
   function allFoods() {
-    return DEFAULT_FOODS.concat(S.customFoods || []);
+    var seen = { 'مەکلووبە': 1, 'کریسپسی پەتاتە': 1, 'تەحینی خاو': 1 };
+    return DEFAULT_FOODS.concat(S.customFoods || []).filter(function(f) { var n = String(f.n || '').trim(); if (seen[n]) return false; seen[n] = 1; return true; });
   }
 
   /* ===== گۆڕاوە گشتییەکان ===== */
@@ -3586,7 +3605,8 @@ html .cal-days .cal-d small{font-size:clamp(8px,2.3vw,11.5px);letter-spacing:0;w
       onlineLoading = false;
       onlineResults = arr.map(function(x) {
         return { n: String(x.name || '').trim(), c: 'AI', g: String(x.cat || '').trim(), e: String(x.emoji || '').trim(), k: Number(x.cal || 0), p: Number(x.pro || 0), cb: Number(x.carb || 0), f: Number(x.fat || 0), u: cleanUnits({ pc: x.piece, cup: x.cup, sv: x.serving }), online: true };
-      }).map(normalizeNutri).filter(function(x) { return x.n && x.k > 0; });
+      }).map(normalizeNutri).filter(function(x) { return x.n && x.k > 0; })
+        .filter(function(x, i, a) { return a.findIndex(function(y) { return normQ(y.n) === normQ(x.n); }) === i; });
       if (!onlineResults.length) onlineMsg = 'هیچ خواردنێک بۆ ئەم ناوە نەدۆزرایەوە.';
       renderFoods();
     }).catch(function(err) {
@@ -3620,6 +3640,12 @@ html .cal-days .cal-d small{font-size:clamp(8px,2.3vw,11.5px);letter-spacing:0;w
     var c = document.createElement('canvas'); c.width = v.videoWidth; c.height = v.videoHeight;
     c.getContext('2d').drawImage(v, 0, 0); bcShow(c.toDataURL('image/jpeg', .85));
   }
+  function bcNewReader() {
+    var hints = new Map(), F = ZXing.BarcodeFormat;
+    hints.set(ZXing.DecodeHintType.POSSIBLE_FORMATS, [F.EAN_13, F.EAN_8, F.UPC_A, F.UPC_E]);
+    hints.set(ZXing.DecodeHintType.TRY_HARDER, true);
+    return new ZXing.BrowserMultiFormatReader(hints);
+  }
   function openBarcode() {
     bcShow(''); $('#bcAgain').hidden = true;
     var run = ++bcRun; bcStop();
@@ -3628,9 +3654,9 @@ html .cal-days .cal-d small{font-size:clamp(8px,2.3vw,11.5px);letter-spacing:0;w
     bcStatus('کامێرا دەکرێتەوە...');
     loadZXing().then(function() {
       if (run !== bcRun) return;
-      bcReader = new ZXing.BrowserMultiFormatReader();
+      bcReader = bcNewReader();
       bcStatus('بارکۆدەکە لەسەر هێڵە سوورەکە ڕابگرە');
-      return bcReader.decodeFromConstraints({ video: { facingMode: 'environment' } }, $('#bcVideo'), function(res) {
+      return bcReader.decodeFromConstraints({ video: { facingMode: 'environment', width: { ideal: 1280 }, height: { ideal: 720 } } }, $('#bcVideo'), function(res) {
         if (res && run === bcRun) { bcSnap(); bcLookup(res.getText()); }
       });
     }).catch(function() { if (run === bcRun) bcStatus('کامێرا نەکرایەوە. وێنەی بارکۆدەکە بگرە یان ژمارەکەی بنووسە.'); });
@@ -3656,16 +3682,27 @@ html .cal-days .cal-d small{font-size:clamp(8px,2.3vw,11.5px);letter-spacing:0;w
     var run = ++bcRun; bcStop();
     $('#bcFrontWrap').hidden = true;
     bcStatus(''); bcWait(true);
-    fetch('https://world.openfoodfacts.org/api/v2/product/' + code + '.json?fields=product_name,brands,categories,nutriments,serving_quantity,product_quantity')
+    fetch('https://world.openfoodfacts.org/api/v2/product/' + code + '.json?fields=product_name,product_name_ar,product_name_en,brands,categories,nutriments,serving_quantity,product_quantity')
       .then(function(r) { if (!r.ok && r.status !== 404) throw new Error(r.status); return r.json(); })
       .then(function(d) {
         if (run !== bcRun) return;
         var pr = d && d.status === 1 && d.product, nu = (pr && pr.nutriments) || {};
+        var name = pr && (pr.product_name || pr.product_name_ar || pr.product_name_en);
         var kcal = Number(nu['energy-kcal_100g']);
-        if (!pr || !pr.product_name || !isFinite(kcal) || nu['energy-kcal_100g'] === undefined) {
+        if (!isFinite(kcal)) kcal = Number(nu['energy_100g']) / 4.184;
+        if (name && !isFinite(kcal)) {
+          return askGemini([{ text: 'تەنها JSON: {"found":true,"name":"ناو بە کوردی","cat":"خواردن یان شۆربا یان خواردنەوە","emoji":"🛒","cal":0,"pro":0,"carb":0,"fat":0} بۆ هەر ١٠٠ گرامی ئەم بەرهەمە. ئەگەر دڵنیا نیت: {"found":false}. بەرهەم: ' + name + ' | ' + (pr.brands || '') + ' | ' + (pr.categories || '') }])
+            .then(function(a) {
+              if (run !== bcRun) return;
+              if (!a.found || !(Number(a.cal) >= 0)) throw new Error('unknown');
+              bcDone({ n: String(a.name || name), c: 'بارکۆد', g: String(a.cat || 'خواردن'), e: String(a.emoji || '🛒'), k: Math.round(Number(a.cal)), p: Number(a.pro) || 0, cb: Number(a.carb) || 0, f: Number(a.fat) || 0, u: cleanUnits({ sv: pr.serving_quantity, pk: pr.product_quantity }), online: true });
+              toast('ئەم بەهایانە خەمڵێنراون', 'warn');
+            }).catch(function() { if (run === bcRun) bcNotFound('زانیاری خۆراکی ئەم بەرهەمە نەدۆزرایەوە. وێنەی پێشەوەی پاکەتەکە بگرە.'); });
+        }
+        if (!name) {
           bcNotFound('ئەم بارکۆدە یان زانیاری خۆراکییەکەی نەدۆزرایەوە. وێنەی پێشەوەی پاکەتەکە بگرە.'); return;
         }
-        var food = { n: [pr.product_name, pr.brands].filter(Boolean).join(' - '), c: 'بارکۆد', g: 'خواردن', e: '🛒', k: Math.round(kcal),
+        var food = { n: [name, pr.brands].filter(Boolean).join(' - '), c: 'بارکۆد', g: 'خواردن', e: '🛒', k: Math.round(kcal),
           p: Math.round(Number(nu.proteins_100g) || 0), cb: Math.round(Number(nu.carbohydrates_100g) || 0), f: Math.round(Number(nu.fat_100g) || 0), u: cleanUnits({ sv: pr.serving_quantity, pk: pr.product_quantity }), online: true };
         return askGemini([{ text: 'تەنها JSON بگەڕێنەرەوە: {"name":"ناوی کورتی بەرهەمەکە بە کوردی لەگەڵ ناوی براند","cat":"خواردن یان شۆربا یان خواردنەوە","emoji":"🍫"}. بەرهەم: ' + food.n + ' | ' + (pr.categories || '') }])
           .then(function(a) { food.n = String(a.name || food.n); food.g = String(a.cat || food.g); food.e = String(a.emoji || food.e); }, function() {})
@@ -3677,7 +3714,7 @@ html .cal-days .cal-d small{font-size:clamp(8px,2.3vw,11.5px);letter-spacing:0;w
     var url = URL.createObjectURL(file);
     bcShow(url); $('#bcAgain').hidden = false;
     bcStatus(''); bcWait(true);
-    loadZXing().then(function() { return new ZXing.BrowserMultiFormatReader().decodeFromImageUrl(url); })
+    loadZXing().then(function() { return bcNewReader().decodeFromImageUrl(url); })
       .then(function(res) { if (run === bcRun) bcLookup(res.getText()); })
       .catch(function() { bcWait(false); if (run === bcRun) bcStatus('بارکۆد لە وێنەکەدا نەخوێنرایەوە. نزیکتر و ڕوونتر بیگرە.'); })
       ;
@@ -3839,6 +3876,46 @@ html .cal-days .cal-d small{font-size:clamp(8px,2.3vw,11.5px);letter-spacing:0;w
     saveState(); renderHome();
   }
 
+  /* ===== ساڵ و مانگ و تیرەکانی بەروار ===== */
+  var MONTHS_CKB = ['کانوونی دووەم','شوبات','ئازار','نیسان','ئایار','حوزەیران','تەممووز','ئاب','ئەیلوول','تشرینی یەکەم','تشرینی دووەم','کانوونی یەکەم'];
+  function calShownDate() {
+    var end = weekOffset * 7, sel = parseLocalDate(selDate);
+    for (var i = end - 6; i <= end; i++) if (dateKey(i) === selDate) return sel;
+    return parseLocalDate(dateKey(end));
+  }
+  function calPickerHtml() {
+    var d = calShownDate(), now = new Date(), m = '', y = '';
+    MONTHS_CKB.forEach(function(n, i) {
+      var future = d.getFullYear() === now.getFullYear() && i > now.getMonth();
+      m += '<option value="' + i + '"' + (i === d.getMonth() ? ' selected' : '') + (future ? ' disabled' : '') + '>' + n + '</option>';
+    });
+    for (var yr = Math.min(d.getFullYear(), now.getFullYear() - 3); yr <= now.getFullYear(); yr++)
+      y += '<option value="' + yr + '"' + (yr === d.getFullYear() ? ' selected' : '') + '>' + yr + '</option>';
+    return '<div class="cal-pick"><select id="calMonth" aria-label="مانگ">' + m + '</select><i aria-hidden="true"></i><select id="calYear" aria-label="ساڵ">' + y + '</select>' +
+      (selDate !== dateKey(0) || weekOffset !== 0 ? '<button type="button" id="calToday" aria-label="گەڕانەوە بۆ ئەمڕۆ" title="ئەمڕۆ"><span class="ct-face"><b>' + new Date().getDate() + '</b></span><svg class="ct-ring" viewBox="0 0 44 44" aria-hidden="true"><defs><linearGradient id="ctArc" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f7d774"/><stop offset=".55" stop-color="#2dd4bf"/><stop offset="1" stop-color="#0f766e"/></linearGradient></defs><path d="M22 3a19 19 0 1 1-16.450 9.500" fill="none" stroke="url(#ctArc)" stroke-width="2.800" stroke-linecap="round"/><path d="M4 6.500 5.300 13.200 11.800 11" fill="none" stroke="#f7d774" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round"/></svg></button>' : '') + '</div>';
+  }
+  function calGoTo(date) {
+    var now = new Date(), today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    if (date > today) date = today;
+    var diff = Math.round((today - date) / 86400000);
+    weekOffset = -Math.floor(diff / 7);
+    selDate = dateKey(-diff);
+    renderHome();
+  }
+  document.addEventListener('click', function(e) {
+    var day = e.target.closest('[data-sel-date]');
+    if (day) { selDate = day.getAttribute('data-sel-date'); renderHome(); return; }
+    if (e.target.closest('#calToday')) { calGoTo(new Date()); return; }
+    if (e.target.closest('#wkPrev')) { weekOffset--; renderHome(); return; }
+    if (e.target.closest('#wkNext') && weekOffset < 0) { weekOffset++; renderHome(); }
+  });
+  document.addEventListener('change', function(e) {
+    if (e.target.id !== 'calMonth' && e.target.id !== 'calYear') return;
+    var y = Number($('#calYear').value), m = Number($('#calMonth').value);
+    var day = Math.min(calShownDate().getDate(), new Date(y, m + 1, 0).getDate());
+    calGoTo(new Date(y, m, day));
+  });
+
   /* ===== تابی ١: سەرەکی ===== */
   function renderHome() {
     var dObj = getDay(selDate);
@@ -3889,7 +3966,7 @@ html .cal-days .cal-d small{font-size:clamp(8px,2.3vw,11.5px);letter-spacing:0;w
     $('#tab-home').innerHTML =
       '<div class="hero"><div class="hero-left"><div class="hero-av">'+esc(getUserAvatar(CUR))+'</div><div><h1>سڵاو، '+esc(CUR.name || CUR.username)+' 👋</h1><p>بەرواری هەڵبژێردراو: '+selDate+'</p></div></div>' +
       '<div class="hero-pills"><div class="hero-stat"><b class="num">'+S.goal.weight+'</b><small>کێش (کیلۆگرام)</small></div><div class="hero-stat"><b class="num">'+Math.round(pct*100)+'%</b><small>ئامانج</small></div></div></div>' +
-      '<div class="cal-strip"><button type="button" class="btn ghost icon" id="wkPrev">‹</button><div class="cal-days">'+calHtml+'</div><button type="button" class="btn ghost icon" id="wkNext">›</button></div>' +
+      '<div class="cal-strip"><button type="button" class="btn ghost icon" id="wkPrev" aria-label="هەفتەی پێشوو">‹</button>'+calPickerHtml()+'<div class="cal-days">'+calHtml+'</div><button type="button" class="btn ghost icon" id="wkNext">›</button></div>' +
       '<div class="grid4" style="margin-bottom:16px">' +
         '<div class="kpi"><span class="k-lbl">🔥 خوراو</span><span class="k-val num">'+Math.round(tot.k)+'</span><span class="k-sub">کالۆری</span></div>' +
         '<div class="kpi"><span class="k-lbl">🎯 ئامانج</span><span class="k-val num">'+target+'</span><span class="k-sub">کالۆری ڕۆژانە</span></div>' +
@@ -4902,7 +4979,26 @@ html .cal-days .cal-d small{font-size:clamp(8px,2.3vw,11.5px);letter-spacing:0;w
     'کۆکاکۆلا': { cup:240, pc:330, L:{ pc:'قوتوو' } },
     'پێپسی': { cup:240, pc:330, L:{ pc:'قوتوو' } },
     'سپرایت': { cup:240, pc:330, L:{ pc:'قوتوو' } },
-    'خواردنەوەی وزە': { cup:240, pc:250, L:{ pc:'قوتوو' } }
+    'خواردنەوەی وزە': { cup:240, pc:250, L:{ pc:'قوتوو' } },
+    'کاهی و قەیمەر': { pc:120, plate:220 },
+    'وافڵ': { pc:75, plate:150 },
+    'فرێنچ تۆست': { pc:65, plate:195, L:{ pc:'پارچە' } },
+    'کرێپ': { pc:60, plate:180 },
+    'گیپە': { pc:150, plate:300 },
+    'مەحشی تێکەڵ': { pc:60, plate:300 },
+    'کفتەی سوورکراو': { pc:60, plate:200 },
+    'کۆفتەی نیسک': { pc:30, plate:200 },
+    'کۆفتەی تەورێزی': { pc:200, plate:300 },
+    'دەستەکۆفتە (کۆفتەی دەستکرد)': { pc:40, plate:200 },
+    'گۆزلەمە': { pc:200 },
+    'پیدەی گۆشت': { pc:100, L:{ pc:'پارچە' } },
+    'بۆرەگی سپێناخ': { pc:100 },
+    'نانی شۆفان': { pc:60 },
+    'بارەی گرانۆلا': { pc:30 },
+    'پێکان': { pc:1.5, tbsp:7, cup:100, L:{ pc:'دەنک' } },
+    'ماکادامیا': { pc:2.5, tbsp:9, cup:134, L:{ pc:'دەنک' } },
+    'بەڕوو': { pc:4, cup:140, L:{ pc:'دەنک' } },
+    'بەڕووی برژاو': { pc:4, cup:140, L:{ pc:'دەنک' } }
   };
   /* بۆ خواردنی زیادکراو (ئۆنلاین / وێنە / دەستی) کە لە خشتەی سەرەوە نییە */
   var FM_CAT_UNITS = {
@@ -5474,21 +5570,30 @@ var fe = $('#fmEmoji'); fe.classList.remove('has-photo'); fe.textContent = (fmEm
   if (!/^https?:$/.test(location.protocol)) return;
   var base = location.href.split(/[?#]/)[0];
   var mine = Date.parse(document.lastModified) || Date.now();
-  var first = true, going = false;
-  function check() {
+  var first = true, going = false, checked = 0;
+  function reload(t) {
+    going = true;
+    // ٣ چرکە چاوەڕێ دەکات تا پاشەکەوتکردن تەواو بێت
+    setTimeout(function () { location.replace(base + '?v=' + t); }, 3000);
+  }
+  // back: بەکارهێنەر تازە گەڕاوەتەوە. لە کاتی بەکارهێنان پەڕەکە نوێ ناکرێتەوە، تەنها بۆ چاکسازی
+  function check(back) {
     if (going) return;
     fetch(base + '?t=' + Date.now(), { method: 'HEAD', cache: 'no-store' }).then(function (r) {
       var t = r.ok ? Date.parse(r.headers.get('last-modified')) : NaN;
       if (!t) return;
       if (first) { first = false; mine = Math.min(mine, t); }
       if (t - mine < 1000 || location.search === '?v=' + t) return;
-      going = true;
-      // ٣ چرکە چاوەڕێ دەکات تا پاشەکەوتکردن تەواو بێت
-      setTimeout(function () { location.replace(base + '?v=' + t); }, 3000);
+      if (back || document.documentElement.getAttribute('data-maintenance') === 'on') { reload(t); return; }
+      if (checked === t) return;
+      checked = t;
+      return fetch(base + '?t=' + Date.now(), { cache: 'no-store' }).then(function (x) { return x.text(); }).then(function (txt) {
+        if (!going && /<html[^>]*data-maintenance="on"/.test(txt)) reload(t);
+      });
     }).catch(function () {});
   }
   check();
-  setInterval(check, 15000);
+  setInterval(function () { check(false); }, 60000);
   // کاتێ ئەپەکە دەکەیتەوە، لە سەرەتاوە بار دەبێتەوە (چوونەژوورەوە و داتا دەمێننەوە)
   var hiddenAt = 0, picking = false;
   // هەڵبژاردنی وێنە/کامێرا ئەپەکە دەشارێتەوە، لەو کاتەدا بار ناکرێتەوە
@@ -5498,10 +5603,7 @@ var fe = $('#fmEmoji'); fe.classList.remove('has-photo'); fe.textContent = (fmEm
     var away = hiddenAt ? Date.now() - hiddenAt : 0;
     hiddenAt = 0;
     if (picking) { picking = false; return; }
-    if (away < 3000 || going) { check(); return; }
-    fetch(base + '?t=' + Date.now(), { method: 'HEAD', cache: 'no-store' }).then(function (r) {
-      if (r.ok) { going = true; location.replace(base + '?r=' + Date.now()); }
-    }).catch(function () {});
+    check(away >= 3000);
   });
 })();
 </script>
