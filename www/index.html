@@ -4676,7 +4676,7 @@ html .cal-days .cal-d small{font-size:clamp(8px,2.3vw,11.5px);letter-spacing:0;w
   }
   function planById(id) { return PRO_PLANS.filter(function(p) { return p.id === id; })[0] || PRO_PLANS[0]; }
   function adminOrdersHtml() {
-    var h = orderSoundHtml() + '<div class="card"><div class="card-h"><h3>📥 داواکارییەکان' + (orderList ? ' (' + orderList.length + ')' : '') + '</h3></div>';
+    var h = '<div class="card"><div class="card-h"><h3>📥 داواکارییەکان' + (orderList ? ' (' + orderList.length + ')' : '') + '</h3></div>';
     if (orderErr) return h + '<div class="empty">خزمەتگوزاری داواکاری ئامادە نییە. فایلی pro_orders.sql لە Supabase ڕەن بکە.</div></div>';
     if (!orderList) return h + '<div class="empty">⏳ چاوەڕێ بکە...</div></div>';
     if (!orderList.length) return h + '<div class="empty">هیچ داواکارییەک نییە.</div></div>';
@@ -4719,65 +4719,18 @@ html .cal-days .cal-d small{font-size:clamp(8px,2.3vw,11.5px);letter-spacing:0;w
   }
   /* ===== ئاگادارکردنەوەی خۆکار بۆ بەڕێوەبەر: داواکاری نوێ ===== */
   var SEEN_ORD_KEY = 'ks_seen_orders', ksAudio = null;
+  /* دەنگی زەنگی خۆکار (لە ناو کۆدەکەدایە، فایلی ناوێت) */
   function ksBeep() {
     if (!ksAudio) return;
-    [0, .18].forEach(function(t, i) {
-      var o = ksAudio.createOscillator(), g = ksAudio.createGain(), at = ksAudio.currentTime + t;
-      o.frequency.value = i ? 1175 : 880; g.gain.setValueAtTime(.2, at); g.gain.exponentialRampToValueAtTime(.001, at + .16);
-      o.connect(g); g.connect(ksAudio.destination); o.start(at); o.stop(at + .17);
+    var notes = [784, 988, 1175, 1568];
+    [0, .9].forEach(function(start) {
+      notes.forEach(function(f, i) {
+        var o = ksAudio.createOscillator(), g = ksAudio.createGain(), at = ksAudio.currentTime + start + i * .14;
+        o.frequency.value = f; g.gain.setValueAtTime(.3, at); g.gain.exponentialRampToValueAtTime(.001, at + .35);
+        o.connect(g); g.connect(ksAudio.destination); o.start(at); o.stop(at + .36);
+      });
     });
   }
-  /* دەنگی تایبەتی بەڕێوەبەر (لەسەر ئەم ئامێرە هەڵدەگیرێت) */
-  var SOUND_KEY = 'ks_order_sound';
-  function ksAudioInit() {
-    var AC = window.AudioContext || window.webkitAudioContext;
-    if (!ksAudio && AC) ksAudio = new AC();
-    if (ksAudio && ksAudio.state === 'suspended') ksAudio.resume();
-  }
-  function ksDecode(url, ok, bad) {
-    try {
-      var bin = atob(url.split(',')[1]), u = new Uint8Array(bin.length);
-      for (var i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
-      ksAudio.decodeAudioData(u.buffer, ok, bad);
-    } catch (e) { bad(); }
-  }
-  function ksPlayOrderSound() {
-    var url = safeGet(SOUND_KEY);
-    if (!url || !ksAudio) { ksBeep(); return; }
-    ksDecode(url, function(buf) {
-      var src = ksAudio.createBufferSource(); src.buffer = buf; src.connect(ksAudio.destination); src.start();
-    }, ksBeep);
-  }
-  function orderSoundHtml() {
-    return '<div class="card"><div class="card-h"><h3>🔔 ئاگادارکردنەوە</h3></div>' +
-      '<p class="msg-meta">' + (safeGet(SOUND_KEY) ? '✅ دەنگی خۆت دانراوە.' : 'ئێستا دەنگی ئاسایی لێدەدات. دەنگی خۆت هەڵبژێرە.') + '</p>' +
-      '<p class="msg-meta">' + notifPermText() + '</p>' +
-      '<label class="btn primary big" style="margin-top:10px">🎙️ هەڵبژاردنی دەنگ<input type="file" id="ordSoundFile" accept="audio/*" hidden></label>' +
-      '<button type="button" class="btn ghost big" style="margin-top:10px" id="ordSoundTest">▶️ تاقیکردنەوە</button>' +
-      (safeGet(SOUND_KEY) ? '<button type="button" class="btn danger big" style="margin-top:10px" id="ordSoundDel">سڕینەوەی دەنگەکەم</button>' : '') + '</div>';
-  }
-  document.addEventListener('change', function(e) {
-    if (!e.target || e.target.id !== 'ordSoundFile') return;
-    var f = e.target.files && e.target.files[0]; if (!f) return;
-    if (f.size > 1024 * 1024) { toast('دەنگەکە زۆر گەورەیە، با کەمتر لە ١ مێگابایت بێت', 'warn'); return; }
-    var r = new FileReader();
-    r.onload = function() {
-      var url = String(r.result);
-      ksAudioInit();
-      if (!ksAudio) { toast('ئەم وێبگەڕە پشتگیری دەنگ ناکات', 'bad'); return; }
-      ksDecode(url, function() {
-        safeSet(SOUND_KEY, url);
-        if (safeGet(SOUND_KEY) !== url) { toast('دەنگەکە هەڵنەگیرا، فایلێکی بچووکتر تاقی بکەرەوە', 'bad'); return; }
-        toast('دەنگەکەت دانرا ✅'); renderPro(); ksPlayOrderSound();
-      }, function() { toast('ئەم جۆرە دەنگە ناخوێنرێتەوە، MP3 تاقی بکەرەوە', 'bad'); });
-    };
-    r.readAsDataURL(f);
-  });
-  document.addEventListener('click', function(e) {
-    var b = e.target && e.target.closest ? e.target.closest('#ordSoundTest,#ordSoundDel') : null; if (!b) return;
-    if (b.id === 'ordSoundDel') { safeDel(SOUND_KEY); renderPro(); toast('سڕایەوە'); return; }
-    ksAudioInit(); ksPlayOrderSound();
-  });
   function notifyNewOrders(list) {
     var seen; try { seen = JSON.parse(safeGet(SEEN_ORD_KEY) || '[]'); } catch (e) { seen = []; }
     var fresh = list.filter(function(o) { return o.status === 'WAIT' && seen.indexOf(o.id) < 0; });
@@ -4786,7 +4739,7 @@ html .cal-days .cal-d small{font-size:clamp(8px,2.3vw,11.5px);letter-spacing:0;w
     var o = fresh[0], pl = planById(o.plan);
     var body = fresh.length > 1 ? fresh.length + ' داواکاری نوێ هاتووە' : ordWho(o) + ' — ' + pl.name + ' (' + pl.price + ')';
     toast('🔔 داواکاری نوێ: ' + body);
-    ksPlayOrderSound(); if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
+    ksBeep(); if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
     if (notifSupported() && Notification.permission === 'granted') sendSystemNotification('👑 داواکاری نوێی پڕۆ', body, 'ks-order-' + o.id);
   }
   document.addEventListener('click', function() {
