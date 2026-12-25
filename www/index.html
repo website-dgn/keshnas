@@ -1294,9 +1294,21 @@ html #tab-pro .pro-plan .pf-row.off>i.bar{filter:saturate(.7)}
 .bc-view img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000}.bc-view img[hidden]{display:none}
 .bc-view img:not([hidden])+i{display:none}
 .bc-view::after{content:"";position:absolute;inset:14px;pointer-events:none;--c:linear-gradient(#fff,#fff);background:var(--c) top left/30px 4px,var(--c) top left/4px 30px,var(--c) top right/30px 4px,var(--c) top right/4px 30px,var(--c) bottom left/30px 4px,var(--c) bottom left/4px 30px,var(--c) bottom right/30px 4px,var(--c) bottom right/4px 30px;background-repeat:no-repeat}
-.bc-view #bcShot.bc-zoom{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000;z-index:2;animation:bcZoom .45s cubic-bezier(.2,.8,.2,1)}
+.bc-view #bcShot.bc-zoom{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000;z-index:2;animation:bcZoom .6s cubic-bezier(.2,.8,.2,1)}
 @keyframes bcZoom{from{transform:scale(.45)}to{transform:scale(1)}}
-.bc-view{height:170px}.bc-view i{left:28px;right:28px;animation-name:bcMoveIn}
+.bc-view{height:170px}
+#barcodeBg.modal-bg{padding:0}
+html #barcodeBg .modal{width:100%!important;max-width:560px!important;height:100%!important;max-height:100%!important;margin:0!important;border-radius:0!important;overflow:auto;padding-top:calc(14px + env(safe-area-inset-top,0px))!important;padding-bottom:calc(14px + env(safe-area-inset-bottom,0px))!important}
+#barcodeBg .bc-view{width:100%;height:52vh;min-height:260px;border-radius:24px;flex:none}
+.bc-frame{position:absolute;left:8%;right:8%;top:32%;height:36%;border-radius:18px;box-shadow:0 0 0 999px rgba(0,0,0,.42);border:3px solid #2dd4bf;pointer-events:none}
+#barcodeBg .bc-view .bc-frame i{left:14px;right:14px;top:50%;animation:bcLine 1.6s ease-in-out infinite alternate}
+@keyframes bcLine{from{top:12%}to{top:88%}}
+.bc-tools{position:absolute;bottom:12px;left:0;right:0;display:flex;justify-content:center;gap:8px;direction:ltr;z-index:3}.bc-tools[hidden],.bc-tools [hidden]{display:none}
+.bc-tools button{position:relative;display:grid;place-items:center;width:54px;height:54px;padding:0;border-radius:50%;border:1px solid rgba(255,255,255,.28);background:rgba(12,24,20,.55);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);color:#fff;cursor:pointer;box-shadow:0 8px 20px -6px rgba(0,0,0,.6),inset 0 1px 1px rgba(255,255,255,.25);transition:transform .2s,background .3s,box-shadow .3s}
+.bc-tools button svg{display:block;pointer-events:none}.bc-tools button .bt-bolt{transition:fill .3s}
+.bc-tools button:active{transform:scale(.9)}
+.bc-tools button.on{background:linear-gradient(145deg,#fde9a9,#e0ac2f);color:#3b2a00;border-color:#fff3c4;box-shadow:0 0 0 6px rgba(247,215,116,.25),0 0 28px 6px rgba(247,215,116,.6)}
+.bc-tools button.on .bt-bolt{fill:currentColor}
 @keyframes bcMoveIn{from{top:28px}to{top:140px}}
 .os-inp{position:relative;flex:1;min-width:0;display:flex}.os-inp input{width:100%;padding-left:46px}
 #onlineClrBtn{position:absolute;left:8px;top:50%;transform:translateY(-50%);width:32px;height:32px;border-radius:50%;padding:0;display:grid;place-items:center;background:transparent;color:var(--mute);border:0}#onlineClrBtn svg{display:block}#onlineClrBtn:active{transform:translateY(-50%) scale(.9)}#onlineClrBtn[hidden]{display:none}
@@ -1454,7 +1466,7 @@ html .cal-days .cal-d small{font-size:clamp(8px,2.3vw,11.5px);letter-spacing:0;w
   <div id="bcWait" role="status" hidden><span class="bw-ring"></span><span><b>چاوەڕوانبە<span class="bw-dots"><i>.</i><i>.</i><i>.</i></span></b><small>بەدوای بەرهەمەکەدا دەگەڕێین</small></span></div>
   <div class="modal">
     <div class="modal-h"><h3>سکانی بارکۆد</h3><button type="button" class="os-close" id="closeBarcodeBtn" aria-label="داخستن">✕</button></div>
-    <div class="bc-view"><video id="bcVideo" playsinline muted></video><img id="bcShot" alt="وێنەی بارکۆدەکە" hidden><i></i></div>
+    <div class="bc-view"><video id="bcVideo" playsinline muted></video><img id="bcShot" alt="وێنەی بارکۆدەکە" hidden><span class="bc-frame" aria-hidden="true"><i></i></span><div class="bc-tools" id="bcTools" hidden><button type="button" id="bcTorch" aria-label="فلاش" aria-pressed="false" hidden><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path class="bt-bolt" d="M13 2 4.500 13.500H11L10 22l9-12h-6.500z"/></svg></button></div></div>
     <button type="button" class="btn ghost bc-photo" id="bcAgain" hidden>دووبارە سکان بکە</button>
     <p id="bcStatus" role="status"></p>
     <label class="btn ghost bc-photo">📷 وێنەی بارکۆدەکە بگرە<input type="file" id="bcFile" accept="image/*" capture="environment" hidden></label>
@@ -3623,6 +3635,11 @@ html .cal-days .cal-d small{font-size:clamp(8px,2.3vw,11.5px);letter-spacing:0;w
 
   /* ===== سکانی بارکۆد ===== */
   var bcStream = null, bcTimer = null, bcRun = 0, bcLib = null;
+  var bcLit = false;
+  function bcTorch() {
+    var tr = bcStream && bcStream.getVideoTracks()[0]; if (!tr) return;
+    tr.applyConstraints({ advanced: [{ torch: !bcLit }] }).then(function() { bcLit = !bcLit; $('#bcTorch').classList.toggle('on', bcLit); $('#bcTorch').setAttribute('aria-pressed', bcLit); }, function() {});
+  }
   var BC_FORMATS = ['ean_13', 'ean_8', 'upc_a', 'upc_e'];
   function bcStatus(t) { $('#bcStatus').textContent = t; }
   function bcWait(on) { $('#bcWait').hidden = !on; }
@@ -3630,6 +3647,7 @@ html .cal-days .cal-d small{font-size:clamp(8px,2.3vw,11.5px);letter-spacing:0;w
     clearTimeout(bcTimer); bcTimer = null;
     if (bcStream) { bcStream.getTracks().forEach(function(t) { t.stop(); }); bcStream = null; }
     $('#bcVideo').srcObject = null;
+    $('#bcTools').hidden = true; $('#bcTorch').classList.remove('on'); $('#bcTorch').setAttribute('aria-pressed', 'false'); bcLit = false;
   }
   function bcStop() { bcWait(false); bcCamOff(); }
   /* خوێنەری بارکۆد: هی خودی وێبگەڕ ئەگەر هەبێت، ئەگینا کتێبخانەی barcode-detector (بۆ iPhone) */
@@ -3653,7 +3671,7 @@ html .cal-days .cal-d small{font-size:clamp(8px,2.3vw,11.5px);letter-spacing:0;w
   function bcShow(src) { var im = $('#bcShot'); im.classList.remove('bc-zoom'); if (src) im.src = src; else im.removeAttribute('src'); im.hidden = !src; }
   /* تەنها شوێنی بارکۆدەکە دەبڕێت و گەورەی دەکات */
   function bcZoomShot(cv, box) {
-    var pad = box.width * 0.15, x = Math.max(0, box.x - pad), y = Math.max(0, box.y - pad);
+    var pad = box.width * 0.07, x = Math.max(0, box.x - pad), y = Math.max(0, box.y - pad);
     var w = Math.min(cv.width - x, box.width + pad * 2), h = Math.min(cv.height - y, Math.max(box.height + pad * 2, w * 0.6));
     if (!(w > 0 && h > 0)) return;
     var c = document.createElement('canvas'); c.width = 720; c.height = Math.round(720 * h / w);
@@ -3668,7 +3686,7 @@ html .cal-days .cal-d small{font-size:clamp(8px,2.3vw,11.5px);letter-spacing:0;w
       var W = v.videoWidth, H = v.videoHeight;
       if (!W) { next(); return; }
       /* نۆرە بە نۆرە: هەموو وێنەکە، پاشان ناوەڕاستەکەی بە زووم */
-      var part = (n++ % 2) ? 0.5 : 1, sw = W * part, sh = H * part;
+      var part = (n++ % 2) ? 0.6 : 1, sw = W * part, sh = H * part;
       cv.width = Math.min(1280, Math.round(sw * (part < 1 ? 2 : 1))); cv.height = Math.round(cv.width * sh / sw);
       ctx.drawImage(v, (W - sw) / 2, (H - sh) / 2, sw, sh, 0, 0, cv.width, cv.height);
       det.detect(cv).then(function(hits) {
@@ -3679,7 +3697,7 @@ html .cal-days .cal-d small{font-size:clamp(8px,2.3vw,11.5px);letter-spacing:0;w
         bcZoomShot(cv, hit.boundingBox); bcCamOff();
         if (navigator.vibrate) navigator.vibrate(60);
         bcStatus('✅ ' + code);
-        setTimeout(function() { if (run === bcRun) bcLookup(code); }, 700);
+        setTimeout(function() { if (run === bcRun) bcLookup(code); }, 1100);
       }, next);
     }
     tick();
@@ -3699,10 +3717,11 @@ html .cal-days .cal-d small{font-size:clamp(8px,2.3vw,11.5px);letter-spacing:0;w
         v.srcObject = stream; var p = v.play(); if (p) p.catch(function() {});
         try {
           var cap = tr.getCapabilities ? tr.getCapabilities() : {}, adv = {};
-          if (cap.zoom) adv.zoom = Math.min(cap.zoom.max, Math.max(cap.zoom.min, 2));
+          $('#bcTorch').hidden = !cap.torch;
           if (cap.focusMode && cap.focusMode.indexOf('continuous') !== -1) adv.focusMode = 'continuous';
           if (Object.keys(adv).length) tr.applyConstraints({ advanced: [adv] }).catch(function() {});
         } catch (e) {}
+        $('#bcTools').hidden = false;
         return det.then(function(d) {
           if (run !== bcRun) return;
           bcStatus('بارکۆدەکە لەسەر هێڵە سوورەکە ڕابگرە');
@@ -3798,6 +3817,7 @@ html .cal-days .cal-d small{font-size:clamp(8px,2.3vw,11.5px);letter-spacing:0;w
     if (e.target.closest('#openBarcodeBtn')) { if (requireYear()) openBarcode(); return; }
     if (e.target.id === 'closeBarcodeBtn' || e.target.id === 'barcodeBg') { $('#barcodeBg').classList.remove('open'); return; }
     if (e.target.id === 'bcAgain') { openBarcode(); return; }
+    if (e.target.closest('#bcTorch')) { bcTorch(); return; }
     if (e.target.id === 'bcGoBtn') bcLookup($('#bcNum').value);
   });
   document.addEventListener('change', function(e) {
