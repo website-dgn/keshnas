@@ -3720,7 +3720,7 @@ html .cal-days .cal-d small{font-size:clamp(8px,2.3vw,11.5px);letter-spacing:0;w
     tick();
   }
   function openBarcode() {
-    bcShow(''); $('#bcAgain').hidden = true;
+    bcShow(''); $('#bcAgain').hidden = true; bcCode = '';
     var run = ++bcRun; bcStop();
     $('#bcNum').value = ''; $('#bcFrontWrap').hidden = true;
     $('#barcodeBg').classList.add('open');
@@ -3746,14 +3746,31 @@ html .cal-days .cal-d small{font-size:clamp(8px,2.3vw,11.5px);letter-spacing:0;w
         }, function() { if (run === bcRun) bcStatus('خوێنەری بارکۆد بار نەبوو. ئینتەرنێت بپشکنە یان ژمارەکەی بنووسە.'); });
       }).catch(function() { if (run === bcRun) bcStatus('کامێرا نەکرایەوە. وێنەی بارکۆدەکە بگرە یان ژمارەکەی بنووسە.'); });
   }
-  function askGemini(parts) {
+  var bcCode = '';
+  function askGemini(parts, tools) {
     var key = String((ensureAI(S).keys.gemini || {}).key || '').trim();
     if (!key) return Promise.reject(new Error('no-key'));
     return fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=' + encodeURIComponent(key), {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ contents: [{ parts: parts }], generationConfig: { temperature: 0.1 } })
+      body: JSON.stringify({ contents: [{ parts: parts }], tools: tools, generationConfig: { temperature: 0.1 } })
     }).then(function(r) { if (!r.ok) throw new Error(r.status); return r.json(); })
-      .then(function(d) { return JSON.parse(d.candidates[0].content.parts[0].text.match(/\{[\s\S]*\}/)[0]); });
+      .then(function(d) { return JSON.parse(d.candidates[0].content.parts.map(function(p) { return p.text || ''; }).join('').match(/\{[\s\S]*\}/)[0]); });
+  }
+  /* بارکۆدی ناسراو پاشەکەوت دەکرێت بۆ ئەوەی جاری داهاتوو یەکسەر بدۆزرێتەوە */
+  function bcRemember(code, food) {
+    if (!code) return;
+    if (!S.barcodes) S.barcodes = {};
+    S.barcodes[code] = food; saveState();
+  }
+  /* ئەگەر لە داتابەیسەکەدا نەبوو، بە گەڕانی Google لە ئینتەرنێت دەگەڕێت */
+  function bcWebSearch(code, run, fail) {
+    askGemini([{ text: 'Search the web for the food or drink product with barcode ' + code + '. Answer only if a source explicitly shows this exact barcode number; never guess. Reply with JSON only: {"found":true,"name":"product name in Kurdish Sorani with brand","cat":"خواردن or شۆربا or خواردنەوە","emoji":"🥤","cal":0,"pro":0,"carb":0,"fat":0,"package":0,"serving":0} (nutrition per 100 g or ml), otherwise {"found":false}' }], [{ google_search: {} }])
+      .then(function(a) {
+        if (run !== bcRun) return;
+        if (!a.found || !a.name || !(Number(a.cal) >= 0)) { fail(); return; }
+        bcDone({ n: String(a.name), c: 'بارکۆد', g: String(a.cat || 'خواردن'), e: String(a.emoji || '🛒'), k: Math.round(Number(a.cal)), p: Number(a.pro) || 0, cb: Number(a.carb) || 0, f: Number(a.fat) || 0, u: cleanUnits({ sv: a.serving, pk: a.package }), online: true });
+        toast('لە ئینتەرنێت دۆزرایەوە، ناو و بەهاکان بپشکنە', 'warn');
+      }).catch(function() { if (run === bcRun) fail(); });
   }
   function bcDone(food) {
     bcRun++; bcStop();
@@ -3766,6 +3783,8 @@ html .cal-days .cal-d small{font-size:clamp(8px,2.3vw,11.5px);letter-spacing:0;w
     if (code.length < 8) { bcStatus('ژمارەی بارکۆدەکە تەواو نییە'); return; }
     var run = ++bcRun; bcStop();
     $('#bcFrontWrap').hidden = true;
+    bcCode = code;
+    if (S.barcodes && S.barcodes[code]) { bcDone(S.barcodes[code]); return; }
     bcStatus(''); bcWait(true);
     fetch('https://world.openfoodfacts.org/api/v2/product/' + code + '.json?fields=product_name,product_name_ar,product_name_en,brands,categories,nutriments,serving_quantity,product_quantity')
       .then(function(r) { if (!r.ok && r.status !== 404) throw new Error(r.status); return r.json(); })
@@ -3785,14 +3804,14 @@ html .cal-days .cal-d small{font-size:clamp(8px,2.3vw,11.5px);letter-spacing:0;w
             }).catch(function() { if (run === bcRun) bcNotFound('زانیاری خۆراکی ئەم بەرهەمە نەدۆزرایەوە. وێنەی پێشەوەی پاکەتەکە بگرە.'); });
         }
         if (!name) {
-          bcNotFound('ئەم بارکۆدە یان زانیاری خۆراکییەکەی نەدۆزرایەوە. وێنەی پێشەوەی پاکەتەکە بگرە.'); return;
+          bcWebSearch(code, run, function() { bcNotFound('ئەم بارکۆدە نەدۆزرایەوە. وێنەی پێشەوەی پاکەتەکە بگرە.'); }); return;
         }
         var food = { n: [name, pr.brands].filter(Boolean).join(' - '), c: 'بارکۆد', g: 'خواردن', e: '🛒', k: Math.round(kcal),
           p: Math.round(Number(nu.proteins_100g) || 0), cb: Math.round(Number(nu.carbohydrates_100g) || 0), f: Math.round(Number(nu.fat_100g) || 0), u: cleanUnits({ sv: pr.serving_quantity, pk: pr.product_quantity }), online: true };
         return askGemini([{ text: 'تەنها JSON بگەڕێنەرەوە: {"name":"ناوی کورتی بەرهەمەکە بە کوردی لەگەڵ ناوی براند","cat":"خواردن یان شۆربا یان خواردنەوە","emoji":"🍫"}. بەرهەم: ' + food.n + ' | ' + (pr.categories || '') }])
           .then(function(a) { food.n = String(a.name || food.n); food.g = String(a.cat || food.g); food.e = String(a.emoji || food.e); }, function() {})
-          .then(function() { if (run === bcRun) bcDone(food); });
-      }).catch(function() { if (run === bcRun) bcNotFound('پەیوەندی سەرکەوتوو نەبوو. دووبارە هەوڵ بدە یان وێنەی پاکەتەکە بگرە.'); });
+          .then(function() { if (run === bcRun) { bcRemember(code, food); bcDone(food); } });
+      }).catch(function() { if (run === bcRun) bcWebSearch(code, run, function() { bcNotFound('پەیوەندی سەرکەوتوو نەبوو. دووبارە هەوڵ بدە یان وێنەی پاکەتەکە بگرە.'); }); });
   }
   function bcFromPhoto(file) {
     var run = ++bcRun; bcStop();
@@ -3822,7 +3841,8 @@ html .cal-days .cal-d small{font-size:clamp(8px,2.3vw,11.5px);letter-spacing:0;w
         .then(function(a) {
           if (run !== bcRun) return;
           if (!a.found || !a.name) { bcNotFound('بەرهەمەکە نەناسرایەوە. وێنەیەکی ڕوونتر بگرە.'); return; }
-          bcDone({ n: String(a.name), c: 'بارکۆد', g: String(a.cat || 'خواردن'), e: String(a.emoji || '🛒'), k: Number(a.cal) || 0, p: Number(a.pro) || 0, cb: Number(a.carb) || 0, f: Number(a.fat) || 0, u: cleanUnits({ sv: a.serving, pk: a.package }), online: true });
+          var food = { n: String(a.name), c: 'بارکۆد', g: String(a.cat || 'خواردن'), e: String(a.emoji || '🛒'), k: Number(a.cal) || 0, p: Number(a.pro) || 0, cb: Number(a.carb) || 0, f: Number(a.fat) || 0, u: cleanUnits({ sv: a.serving, pk: a.package }), online: true };
+          bcRemember(bcCode, food); bcDone(food);
           toast('ئەم بەهایانە خەمڵێنراون', 'warn');
         }).catch(function(e) { if (run === bcRun) bcNotFound(e.message === 'no-key' ? 'سەرەتا کلیلەکە لە بەشی هەژمار دابنێ' : 'هەڵەیەک ڕوویدا، دووبارە هەوڵ بدە'); });
     };
