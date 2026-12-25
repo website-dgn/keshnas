@@ -4750,6 +4750,52 @@ html .cal-days .cal-d small{font-size:clamp(8px,2.3vw,11.5px);letter-spacing:0;w
     if (notifSupported() && Notification.permission === 'default') Notification.requestPermission();
   }, true);
   if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(function() {});
+  /* ===== بیرخستنەوەی کاتی ژەمەکان (تەنها بەڕێوەبەر) ===== */
+  var MEAL_ON_KEY = 'ks_meal_notif', MEAL_SENT_KEY = 'ks_meal_sent';
+  var MEAL_TIMES = [ { id:'breakfast', h:8 }, { id:'lunch', h:13 }, { id:'dinner', h:20 } ];  /* کاتژمێرەکان لێرە بگۆڕە */
+  function mealSwSync() {
+    var admin = !!(CUR && CUR.role === 'admin'), on = safeGet(MEAL_ON_KEY) === '1';
+    $$('.ks-meal-box').forEach(function(box) {
+      box.hidden = !admin;
+      var b = box.querySelector('.switch'); b.classList.toggle('on', on); b.setAttribute('aria-checked', on ? 'true' : 'false');
+    });
+  }
+  function mealCheck() {
+    if (!CUR || CUR.role !== 'admin' || safeGet(MEAL_ON_KEY) !== '1') return;
+    var now = new Date(), day = now.getFullYear() + '-' + (now.getMonth() + 1) + '-' + now.getDate();
+    MEAL_TIMES.forEach(function(t) {
+      var key = day + ':' + t.id;
+      /* تەنها لە ماوەی کاتژمێرێکی ژەمەکەدا، ڕۆژی یەک جار */
+      if (now.getHours() !== t.h || safeGet(MEAL_SENT_KEY) === key) return;
+      safeSet(MEAL_SENT_KEY, key);
+      var m = MEALS.filter(function(x) { return x.id === t.id; })[0];
+      var body = m.ico + ' کاتی ژەمی ' + m.label + 'یە';
+      toast(body); ksBeep(); if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
+      if (notifSupported() && Notification.permission === 'granted') sendSystemNotification('🔔 ئاگادارکردنەوە', body, 'ks-meal-' + t.id);
+    });
+  }
+  (function() {
+    var css = document.createElement('style');
+    css.textContent = '.ks-meal-box[hidden]{display:none!important}.ks-meal-box{border-bottom:0;padding:10px 6px;gap:12px}';
+    document.head.appendChild(css);
+    function make() {
+      var el = document.createElement('div');
+      el.className = 'switch-row ks-meal-box'; el.hidden = true;
+      el.innerHTML = '<span>🔔 ئاگادارکردنەوەی ژەمەکان</span><button type="button" class="switch" role="switch" aria-checked="false" aria-label="ئاگادارکردنەوەی ژەمەکان"></button>';
+      el.querySelector('.switch').addEventListener('click', function() {
+        var on = safeGet(MEAL_ON_KEY) !== '1';
+        safeSet(MEAL_ON_KEY, on ? '1' : '0'); mealSwSync();
+        toast(on ? 'ئاگادارکردنەوەی ژەمەکان کارا کرا ✅' : 'ئاگادارکردنەوەی ژەمەکان ناکارا کرا');
+        if (on) mealCheck();
+      });
+      return el;
+    }
+    var row = document.querySelector('#drawer .ks-row'), user = document.getElementById('sbUserCard');
+    if (row) row.parentNode.insertBefore(make(), row.nextSibling);
+    if (user) user.parentNode.insertBefore(make(), user);
+    setInterval(function() { mealSwSync(); mealCheck(); }, 15000);
+    document.addEventListener('click', function() { setTimeout(mealSwSync, 0); });
+  })();
   function orderPoll() {
     if (!CUR || offline) return;
     if (CUR.role === 'admin') {
