@@ -1299,12 +1299,12 @@ html #tab-pro .pro-plan .pf-row.off>i.bar{filter:saturate(.7)}
 .bc-view{height:170px}
 #barcodeBg.modal-bg{padding:0}
 html #barcodeBg .modal{width:100%!important;max-width:560px!important;height:100%!important;max-height:100%!important;margin:0!important;border-radius:0!important;overflow:auto;padding-top:calc(14px + env(safe-area-inset-top,0px))!important;padding-bottom:calc(14px + env(safe-area-inset-bottom,0px))!important}
-#barcodeBg .bc-view{width:100%;height:52vh;min-height:260px;border-radius:24px;flex:none}
-.bc-frame{position:absolute;left:8%;right:8%;top:32%;height:36%;border-radius:18px;box-shadow:0 0 0 999px rgba(0,0,0,.42);border:3px solid #2dd4bf;pointer-events:none}
+#barcodeBg .bc-view{width:100%;height:auto;min-height:0;aspect-ratio:2/1;border-radius:22px;flex:none}
+.bc-frame{position:absolute;inset:0;border-radius:22px;border:3px solid #2dd4bf;pointer-events:none}
 #barcodeBg .bc-view .bc-frame i{left:14px;right:14px;top:50%;animation:bcLine 1.6s ease-in-out infinite alternate}
 @keyframes bcLine{from{top:12%}to{top:88%}}
-.bc-tools{position:absolute;bottom:12px;left:0;right:0;display:flex;justify-content:center;gap:8px;direction:ltr;z-index:3}.bc-tools[hidden],.bc-tools [hidden]{display:none}
-.bc-tools button{position:relative;display:grid;place-items:center;width:54px;height:54px;padding:0;border-radius:50%;border:1px solid rgba(255,255,255,.28);background:rgba(12,24,20,.55);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);color:#fff;cursor:pointer;box-shadow:0 8px 20px -6px rgba(0,0,0,.6),inset 0 1px 1px rgba(255,255,255,.25);transition:transform .2s,background .3s,box-shadow .3s}
+.bc-tools{position:absolute;bottom:8px;left:0;right:0;display:flex;justify-content:center;gap:8px;direction:ltr;z-index:3}.bc-tools[hidden],.bc-tools [hidden]{display:none}
+.bc-tools button{position:relative;display:grid;place-items:center;width:46px;height:46px;padding:0;border-radius:50%;border:1px solid rgba(255,255,255,.28);background:rgba(12,24,20,.55);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);color:#fff;cursor:pointer;box-shadow:0 8px 20px -6px rgba(0,0,0,.6),inset 0 1px 1px rgba(255,255,255,.25);transition:transform .2s,background .3s,box-shadow .3s}
 .bc-tools button svg{display:block;pointer-events:none}.bc-tools button .bt-bolt{transition:fill .3s}
 .bc-tools button:active{transform:scale(.9)}
 .bc-tools button.on{background:linear-gradient(145deg,#fde9a9,#e0ac2f);color:#3b2a00;border-color:#fff3c4;box-shadow:0 0 0 6px rgba(247,215,116,.25),0 0 28px 6px rgba(247,215,116,.6)}
@@ -3679,14 +3679,17 @@ html .cal-days .cal-d small{font-size:clamp(8px,2.3vw,11.5px);letter-spacing:0;w
     bcShow(c.toDataURL('image/jpeg', .9)); $('#bcShot').classList.add('bc-zoom');
   }
   function bcScan(det, run) {
-    var v = $('#bcVideo'), cv = document.createElement('canvas'), ctx = cv.getContext('2d'), n = 0;
+    var v = $('#bcVideo'), cv = document.createElement('canvas'), ctx = cv.getContext('2d'), n = 0, last = '';
     function next() { if (run === bcRun && bcStream) bcTimer = setTimeout(tick, 90); }
     function tick() {
       if (run !== bcRun || !bcStream) return;
       var W = v.videoWidth, H = v.videoHeight;
       if (!W) { next(); return; }
       /* نۆرە بە نۆرە: هەموو وێنەکە، پاشان ناوەڕاستەکەی بە زووم */
-      var part = (n++ % 2) ? 0.6 : 1, sw = W * part, sh = H * part;
+      /* تەنها ئەو بەشە دەخوێندرێتەوە کە لەناو لاکێشەکەدا دیارە */
+      var box = v.parentNode, ar = box.clientWidth / box.clientHeight || 2;
+      var vw = Math.min(W, H * ar), vh = Math.min(H, W / ar);
+      var part = (n++ % 2) ? 0.7 : 1, sw = vw * part, sh = vh * part;
       cv.width = Math.min(1280, Math.round(sw * (part < 1 ? 2 : 1))); cv.height = Math.round(cv.width * sh / sw);
       ctx.drawImage(v, (W - sw) / 2, (H - sh) / 2, sw, sh, 0, 0, cv.width, cv.height);
       det.detect(cv).then(function(hits) {
@@ -3694,6 +3697,8 @@ html .cal-days .cal-d small{font-size:clamp(8px,2.3vw,11.5px);letter-spacing:0;w
         var hit = hits && hits[0];
         if (!hit) { next(); return; }
         var code = hit.rawValue;
+        /* دوو جار هەمان ژمارە بخوێنرێتەوە، ئەوسا گەڕان دەکرێت */
+        if (code !== last) { last = code; next(); return; }
         bcZoomShot(cv, hit.boundingBox); bcCamOff();
         if (navigator.vibrate) navigator.vibrate(60);
         bcStatus('✅ ' + code);
